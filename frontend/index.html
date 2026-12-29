@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IronCore Gym</title><link rel="stylesheet" href="css/style.css"></head><body>
+<nav><b>🏋️ IronCore</b><span><a href="#plans">Plans</a><a href="#login">Log in</a><a href="#signup">Register</a></span></nav>
+<header><h1>Train with a plan.<br>See it pay off.</h1><p>Memberships, coaching and progress tracking in one place.</p><a class="btn" href="#signup">Join the gym</a></header>
+<main><h2 id="plans">Membership plans</h2><div id="plan-list" class="cards"></div>
+<div class="cards">
+<form id="login" class="card"><h2>Log in</h2><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label><button>Log in</button></form>
+<form id="signup" class="card"><h2>Join the gym</h2><label>Name<input name="name" required></label><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="8" pattern="(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{8,}" title="Use at least 8 characters, including an uppercase letter and a symbol" required></label><button>Create account</button></form>
+</div></main><footer>IronCore Gym. Train, track, improve.</footer>
+<p id="msg" role="status"></p><script src="js/config.js"></script><script src="js/api.js"></script><script src="js/home.js"></script></body></html>
