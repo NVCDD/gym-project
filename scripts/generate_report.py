@@ -205,12 +205,12 @@ story += [PageBreak(), P("Run, deployment, and next steps", "H1x"),
           P("GitHub repository: <link href='https://github.com/NVCDD/gym-project' color='#16A89A'>github.com/NVCDD/gym-project</link><br/>Frontend: <link href='https://nvcdd.github.io/gym-project/' color='#16A89A'>nvcdd.github.io/gym-project</link><br/>Backend API: <link href='https://gym-project-production-7d4ac9b1.up.railway.app/api' color='#16A89A'>gym-project-production-7d4ac9b1.up.railway.app/api</link>")]
 status_rows = [[P("Deployment check", "CodeLabel"), P("Verified result", "CodeLabel")],
                [P("GitHub Pages", "Smallx"), P("The frontend URL returned HTTP 200.", "Smallx")],
-               [P("Railway API", "Smallx"), P("The API host responds. GET /api/plans currently returns HTTP 400 with 'Invalid or missing value', which indicates the live database configuration or schema needs attention.", "Smallx")]]
+               [P("Railway API and database", "Smallx"), P("The API connects to the hosted gym_management database. GET /api/plans returned HTTP 200 with all three seeded membership plans.", "Smallx")]]
 story += [card_table(status_rows, [1.55 * inch, 4.85 * inch]),
           P("Conclusion", "H2x"),
-          P("IronCore brings a browser interface, Express API, and relational database together to support common gym workflows. Authentication, role-based access, and linked records form the core of the application. The frontend is deployed and the backend is reachable; the live database error must be resolved for end-to-end cloud use."),
+          P("IronCore brings a browser interface, Express API, and relational database together to support common gym workflows. Authentication, role-based access, and linked records form the core of the application. The frontend and backend are deployed, and the live API can read the seeded membership plans from MySQL."),
           P("Future scope", "H2x"),
-          P("Repair and verify the hosted database connection; add password recovery and progress charts; check trainer availability before accepting bookings; and schedule membership reminders. Online payment processing is also a possible extension; current payment rows are records only and do not transfer money."),
+          P("Add password recovery and progress charts; check trainer availability before accepting bookings; and schedule membership reminders. Online payment processing is also a possible extension; current payment rows are records only and do not transfer money."),
           P("Group contribution statement", "H2x"),
           P("Individual project: all project design, implementation, database integration, documentation, and report preparation were completed by the individual author.")]
 

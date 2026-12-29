@@ -8,7 +8,7 @@ IronCore is a gym management web application for members, trainers, and administ
 - Frontend: https://nvcdd.github.io/gym-project/
 - Backend API base: https://gym-project-production-7d4ac9b1.up.railway.app/api
 
-The frontend is published with GitHub Pages. The Railway backend responds, but its public `GET /api/plans` request currently returns `400 Invalid or missing value`; the live database connection or schema needs attention before database-backed features work online.
+The frontend is published with GitHub Pages. The Railway backend is connected to the `gym_management` MySQL database; its public `GET /api/plans` endpoint currently returns the three seeded membership plans.
 
 ## Technologies
 
@@ -53,7 +53,7 @@ UPDATE users SET role='admin' WHERE email='your@email.com';
 
 ## Deployment
 
-The GitHub Actions workflow at [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `frontend/` to GitHub Pages. The backend is configured for Railway; set its environment variables from `.env.example`, import `database.sql` into the hosted MySQL database, and set `FRONTEND_URL` to the GitHub Pages origin. The current live plans endpoint returns a database error, so confirm the database configuration and schema before relying on the live app.
+The GitHub Actions workflow at [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `frontend/` to GitHub Pages. The backend runs on Railway with a MySQL database. `database.sql` is imported into the hosted `gym_management` database, and `FRONTEND_URL` is set to the GitHub Pages origin.
 
 ## Individual project contribution
 
