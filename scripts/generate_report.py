@@ -210,7 +210,7 @@ story += [card_table(status_rows, [1.55 * inch, 4.85 * inch]),
           P("Conclusion", "H2x"),
           P("IronCore brings a browser interface, Express API, and relational database together to support common gym workflows. Authentication, role-based access, and linked records form the core of the application. The frontend and backend are deployed, and the live API can read the seeded membership plans from MySQL."),
           P("Additional features and configuration", "H2x"),
-          P("Password recovery uses one-time links that expire after 30 minutes. Members see a weight-trend chart, and trainer bookings are checked for 60-minute overlaps. Stripe Checkout activates memberships only after a verified webhook; configure Stripe keys to accept payments. Schedule the reminder job daily and configure Brevo to send password and expiry emails."),
+          P("Password recovery uses one-time links that expire after 30 minutes. Members see a weight-trend chart, and trainer bookings are checked for 60-minute overlaps. The backend schedules membership reminders at 08:00 UTC. Stripe Checkout activates memberships only after a verified webhook. Email features need Brevo credentials; paid Checkout needs Stripe keys and a webhook secret."),
           P("Group contribution statement", "H2x"),
           P("Individual project: all project design, implementation, database integration, documentation, and report preparation were completed by the individual author.")]
 
