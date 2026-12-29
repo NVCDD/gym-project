@@ -12,3 +12,4 @@ $('login').onsubmit = async e => {
   sessionStorage.setItem('token', token);
   location.href = 'dashboard.html';
 };
+$('signup').querySelector('input[name="email"]').addEventListener('change', e => { e.target.value = e.target.value.trim().toLowerCase(); });

@@ -42,6 +42,10 @@ HTML, CSS, vanilla JavaScript, Fetch API, Node.js, Express, MySQL/MariaDB, `mysq
 - Role-based API access for members, trainers, and admins.
 - Database-backed CRUD for gym records, with parameterized SQL and field/row permissions.
 - Membership subscriptions, progress records, workout plans and logs, and training-session requests.
+- Expiring, one-use password recovery links sent through Brevo.
+- Member weight-trend chart and transactional trainer conflict checks for 60-minute sessions.
+- Stripe Checkout payments with webhook-confirmed membership activation.
+- A daily reminder job for memberships expiring in seven days or one day.
 - Dashboards tailored to each role.
 - Optional email and SMS notifications.
 
@@ -53,7 +57,11 @@ UPDATE users SET role='admin' WHERE email='your@email.com';
 
 ## Deployment
 
-The GitHub Actions workflow at [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `frontend/` to GitHub Pages. The backend runs on Railway with a MySQL database. `database.sql` is imported into the hosted `gym_management` database, and `FRONTEND_URL` is set to the GitHub Pages origin.
+The GitHub Actions workflow at [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `frontend/` to GitHub Pages. The backend runs on Railway with a MySQL database. `database.sql` is for fresh installs; apply [`backend/migrations/001_optional_features.sql`](backend/migrations/001_optional_features.sql) once to an existing database before deploying these features.
+
+Set `FRONTEND_URL` to the GitHub Pages origin and `FRONTEND_BASE_URL` to `https://nvcdd.github.io/gym-project`. Password recovery and reminders require `BREVO_API_KEY` and `EMAIL_FROM`. Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `STRIPE_CURRENCY`; configure a Stripe webhook for `checkout.session.completed` and `checkout.session.expired` at `<backend URL>/api/stripe/webhook`. Use Stripe test keys until the merchant account is ready for live payments. The running API schedules reminders daily at 08:00 UTC; run `cd backend && npm run reminders` for a manual run.
+
+The deployed app includes the feature code, but provider credentials are intentionally not committed. Password recovery, email reminders, and paid Checkout stay unavailable until their provider variables are set.
 
 ## Individual project contribution
 

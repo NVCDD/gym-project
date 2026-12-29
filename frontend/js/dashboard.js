@@ -65,12 +65,14 @@ async function open(tab) {
   if (me.trainer_id) names.users[me.trainer_id] = me.trainer_name;
   const columns = Object.keys(rows[0] || {}).filter(c => c !== 'id');
   const subscribe = me.role === 'member' && resource === 'membership_plans';
-  $('view').innerHTML = `<h2>${heading}</h2><form class="card" ${actions.includes('c') ? '' : 'hidden'}></form><br>
+  $('view').innerHTML = `<h2>${heading}</h2>${resource === 'progress' && me.role === 'member' ? '<section id="progress-chart" class="card"><h3>Weight trend</h3><div id="chart-canvas"></div></section>' : ''}<form class="card" ${actions.includes('c') ? '' : 'hidden'}></form><br>
     ${rows.length ? `<div class="scroll"><table><tr>${columns.map(c => `<th>${title(c)}</th>`).join('')}<th></th></tr>
     ${rows.map(r => `<tr>${columns.map(c => `<td>${['status','timing'].includes(c) ? `<span class="badge ${safe(r[c])}">${safe(r[c])}</span>` : safe(show(c, r[c]))}</td>`).join('')}<td>
       ${actions.includes('u') ? `<button data-edit="${r.id}">Edit</button>` : ''}
       ${actions.includes('d') ? `<button data-del="${r.id}">Delete</button>` : ''}
-      ${subscribe ? `<button data-sub="${r.id}">Subscribe</button>` : ''}</td></tr>`).join('')}</table></div>` : '<p>No records yet.</p>'}`;
+      ${subscribe ? `<button data-sub="${r.id}">Continue to payment</button>` : ''}</td></tr>`).join('')}</table></div>` : '<p>No records yet.</p>'}`;
+
+  if (resource === 'progress' && me.role === 'member') drawProgressChart(rows);
 
   const form = $('view').querySelector('form');
   let editing = null;
@@ -94,14 +96,27 @@ async function open(tab) {
       form.scrollIntoView();
     }
     if (del && confirm('Delete this record?')) { await api(`/${resource}/${del}`, 'DELETE'); await open(tab); }
-    if (sub) { await api('/subscribe', 'POST', { plan_id: sub }); say('Subscribed. Payment recorded.'); }
+    if (sub) { const { url } = await api('/checkout', 'POST', { plan_id: sub }); location.href = url; }
   };
+}
+
+function drawProgressChart(rows) {
+  const host = $('chart-canvas');
+  if (!rows.length) { host.innerHTML = '<p>Add progress entries to see your chart.</p>'; return; }
+  const points = [...rows].sort((a, b) => a.recorded_on.localeCompare(b.recorded_on)).slice(-30);
+  const values = points.map(p => Number(p.weight_kg));
+  const min = Math.min(...values), max = Math.max(...values), spread = max - min || 1;
+  const w = 640, h = 220, pad = 30;
+  const coords = values.map((v, i) => `${pad + i * (w - pad * 2) / Math.max(points.length - 1, 1)},${h - pad - (v - min) * (h - pad * 2) / spread}`);
+  host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Weight trend chart" class="progress-svg"><line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}"/><polyline points="${coords.join(' ')}"/>${coords.map(c => { const [x,y]=c.split(','); return `<circle cx="${x}" cy="${y}" r="4"/>`; }).join('')}<text x="${pad}" y="18">${min.toFixed(1)} kg</text><text x="${w-pad}" y="18" text-anchor="end">${max.toFixed(1)} kg</text></svg><p>${safe(points[0].recorded_on)} to ${safe(points.at(-1).recorded_on)} · ${points.length} entries</p>`;
 }
 
 (async () => {
   me = await api('/me').catch(() => null);
   if (!me) return location.href = 'index.html';
   $('who').textContent = `${me.name} (${me.role})`;
+  if (new URLSearchParams(location.search).get('payment') === 'success') say('Payment submitted. Your membership activates when Stripe confirms it.');
+  if (new URLSearchParams(location.search).get('payment') === 'cancelled') say('Payment was cancelled. You can try again from Membership plans.');
   TABS[me.role].forEach(tab => {
     const b = document.createElement('button');
     b.textContent = tab[0];

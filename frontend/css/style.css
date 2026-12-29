@@ -33,4 +33,9 @@ input:focus,select:focus,button:focus-visible{outline:2px solid #ff6b6e}
 .Active,.Accepted,.Upcoming{background:#17693a}
 .Pending{background:#8a6100}
 .Expired,.Rejected{background:#8f1d20}
+.progress-svg{display:block;width:100%;height:auto;max-height:260px;margin:12px 0;color:#ff6b6e}
+.progress-svg line{stroke:#65676e;stroke-width:1}
+.progress-svg polyline{fill:none;stroke:#ff6b6e;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.progress-svg circle{fill:#fff;stroke:#e5383b;stroke-width:3}
+.progress-svg text{fill:#ddd;font:12px system-ui,sans-serif}
 footer{padding:24px;text-align:center;color:#aaa;border-top:1px solid #333}

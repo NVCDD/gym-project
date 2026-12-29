@@ -6,10 +6,11 @@ CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL
 CREATE TABLE membership_plans (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(60) NOT NULL UNIQUE,
  price DECIMAL(8,2) NOT NULL CHECK (price>=0), duration_days INT NOT NULL CHECK (duration_days>0), description VARCHAR(255));
 CREATE TABLE memberships (id INT AUTO_INCREMENT PRIMARY KEY, member_id INT NOT NULL, plan_id INT NOT NULL,
- start_date DATE NOT NULL, end_date DATE NOT NULL, CHECK (end_date>=start_date),
+ start_date DATE NOT NULL, end_date DATE NOT NULL, status ENUM('Pending','Active','Cancelled') NOT NULL DEFAULT 'Active', CHECK (end_date>=start_date),
  FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (plan_id) REFERENCES membership_plans(id));
 CREATE TABLE payments (id INT AUTO_INCREMENT PRIMARY KEY, membership_id INT NOT NULL, amount DECIMAL(8,2) NOT NULL CHECK (amount>=0),
- paid_on DATE NOT NULL, FOREIGN KEY (membership_id) REFERENCES memberships(id) ON DELETE CASCADE);
+ paid_on DATE, status ENUM('Pending','Paid','Cancelled') NOT NULL DEFAULT 'Paid', stripe_checkout_session_id VARCHAR(255) UNIQUE,
+ FOREIGN KEY (membership_id) REFERENCES memberships(id) ON DELETE CASCADE);
 CREATE TABLE exercises (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL UNIQUE, instructions TEXT);
 CREATE TABLE workout_plans (id INT AUTO_INCREMENT PRIMARY KEY, trainer_id INT NOT NULL, title VARCHAR(100) NOT NULL, notes TEXT,
  FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE CASCADE);
@@ -25,7 +26,14 @@ CREATE TABLE progress (id INT AUTO_INCREMENT PRIMARY KEY, member_id INT NOT NULL
  recorded_on DATE NOT NULL, note VARCHAR(255), FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE);
 CREATE TABLE training_sessions (id INT AUTO_INCREMENT PRIMARY KEY, member_id INT NOT NULL, trainer_id INT NOT NULL,
  starts_at DATETIME NOT NULL, status ENUM('Pending','Accepted','Rejected') NOT NULL DEFAULT 'Pending',
- FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE CASCADE);
+ FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE CASCADE,
+ INDEX idx_trainer_starts(trainer_id,starts_at));
+CREATE TABLE password_reset_tokens (id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, token_hash CHAR(64) NOT NULL UNIQUE,
+ expires_at DATETIME NOT NULL, used_at DATETIME, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE, INDEX idx_password_reset_expiry(expires_at));
+CREATE TABLE membership_reminders (id BIGINT AUTO_INCREMENT PRIMARY KEY, membership_id INT NOT NULL, days_before INT NOT NULL,
+ sent_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY uq_membership_reminder(membership_id,days_before),
+ FOREIGN KEY (membership_id) REFERENCES memberships(id) ON DELETE CASCADE);
 INSERT INTO membership_plans (name,price,duration_days,description) VALUES
  ('Monthly',35,30,'Full gym access'),('Quarterly',90,90,'Save on three months'),('Yearly',320,365,'Best value');
 INSERT INTO exercises (name,instructions) VALUES
