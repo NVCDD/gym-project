@@ -36,6 +36,19 @@ HTML, CSS, vanilla JavaScript, Fetch API, Node.js, Express, MySQL/MariaDB, `mysq
 
 7. Open http://localhost:8000.
 
+## Integration tests
+
+The backend integration suite uses Node's built-in test runner and a dedicated local MySQL database. Create a separate database whose name ends in `_test`, import `database.sql` into it, then copy `backend/.env.test.example` to `backend/.env.test` and set the local test database credentials and a test-only `JWT_SECRET`. Do not use production credentials or a production database. The test runner refuses database names without the `_test` suffix and non-local hosts.
+
+Run the suite from the backend directory:
+
+```powershell
+cd backend
+npm test
+```
+
+The suite covers signup and login, token validation, member/trainer/admin permissions, CRUD, ownership restrictions, relationships, validation, and error responses. It removes only the rows created by its own run.
+
 ## Main features
 
 - Member registration and login with hashed passwords and two-hour JWTs.

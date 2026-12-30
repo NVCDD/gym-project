@@ -153,13 +153,14 @@ flow.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), PALE),
                           ("TOPPADDING", (0, 0), (-1, -1), 10),
                           ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))
 story += [flow, P("Relational data model", "H2x"),
-          P("The schema defines 11 related tables. Foreign keys connect users to trainers and gym activity, plans to memberships, workout plans to exercises and members, and training sessions to members and trainers.")]
+          P("The schema defines 13 related tables: 11 core gym-workflow tables plus password reset-token and reminder tables. Foreign keys connect users to trainers and gym activity, plans to memberships, workout plans to exercises and members, and training sessions to members and trainers.")]
 db_rows = [
     [P("Area", "CodeLabel"), P("Tables and relationships", "CodeLabel")],
     [P("Accounts", "Smallx"), P("users; a trainer may be assigned to members", "Smallx")],
     [P("Memberships", "Smallx"), P("membership_plans, memberships, payments", "Smallx")],
     [P("Workouts", "Smallx"), P("exercises, workout_plans, workout_plan_exercises, workout_assignments, workout_logs", "Smallx")],
     [P("Progress and coaching", "Smallx"), P("progress, training_sessions", "Smallx")],
+    [P("Supporting", "Smallx"), P("password_reset_tokens, membership_reminders", "Smallx")],
 ]
 story += [card_table(db_rows, [1.55 * inch, 4.85 * inch]), P("Security and validation", "H2x"),
           bullet("Passwords are hashed with bcryptjs; JWTs expire after two hours."),
@@ -201,6 +202,8 @@ story += [PageBreak(), P("Run, deployment, and next steps", "H1x"),
           bullet("Start MySQL, create gym_management, and import database.sql."),
           bullet("Copy .env.example to backend/.env and set JWT_SECRET and local database credentials."),
           bullet("Run npm install and npm start from backend/; serve frontend/ locally on port 8000."),
+          P("Mandatory integration tests", "H2x"),
+          P("The backend suite uses Node's built-in test runner and a dedicated local MySQL database ending in _test. On December 30, 2026, all five test groups passed against gym_management_test. The groups cover signup and validation, login and token checks, member ownership and CRUD, trainer permissions and workout relationships, and admin CRUD and membership relationships. Test fixtures are removed after each run; the seeded test schema is retained."),
           P("Project links", "H2x"),
           P("GitHub repository: <link href='https://github.com/NVCDD/gym-project' color='#16A89A'>github.com/NVCDD/gym-project</link><br/>Frontend: <link href='https://nvcdd.github.io/gym-project/' color='#16A89A'>nvcdd.github.io/gym-project</link><br/>Backend API: <link href='https://gym-project-production-7d4ac9b1.up.railway.app/api' color='#16A89A'>gym-project-production-7d4ac9b1.up.railway.app/api</link>")]
 status_rows = [[P("Deployment check", "CodeLabel"), P("Verified result", "CodeLabel")],
@@ -209,6 +212,8 @@ status_rows = [[P("Deployment check", "CodeLabel"), P("Verified result", "CodeLa
 story += [card_table(status_rows, [1.55 * inch, 4.85 * inch]),
           P("Conclusion", "H2x"),
           P("IronCore brings a browser interface, Express API, and relational database together to support common gym workflows. Authentication, role-based access, and linked records form the core of the application. The frontend and backend are deployed, and the live API can read the seeded membership plans from MySQL."),
+          P("Future scope", "H2x"),
+          P("Future work could expand automated coverage for appointment conflicts and concurrent requests, and add repeatable deployment smoke checks for the frontend and backend."),
           P("Additional features and configuration", "H2x"),
           P("Password recovery uses one-time links that expire after 30 minutes. Members see a weight-trend chart, and trainer bookings are checked for 60-minute overlaps. The backend schedules membership reminders at 08:00 UTC. Stripe Checkout activates memberships only after a verified webhook. Email features need Brevo credentials; paid Checkout needs Stripe keys and a webhook secret."),
           P("Group contribution statement", "H2x"),
