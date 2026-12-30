@@ -10,7 +10,7 @@ exports.register = async (req, res) => {
   const { name, email, password } = req.body;
   if (typeof name !== 'string' || !name.trim()) throw fail(400, 'Enter your name');
   if (!/^\S+@\S+\.\S+$/.test(email)) throw fail(400, 'Enter a valid email');
-  if (typeof password !== 'string' || !/^(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{8,}$/.test(password)) throw fail(400, 'Password needs 8+ characters, a capital letter and a symbol');
+  if (typeof password !== 'string' || !/^(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{9,}$/.test(password)) throw fail(400, 'Password needs at least 9 characters, a capital letter and a symbol');
   // The role is not read from the request: public sign-up always creates a member
   await db.query('INSERT INTO users (name,email,password_hash) VALUES (?,?,?)', [name.trim(), email, await bcrypt.hash(password, 10)]);
   res.status(201).json({ message: 'Account created. You can log in now.' });
@@ -42,8 +42,8 @@ exports.requestPasswordReset = async (req, res) => {
 exports.resetPassword = async (req, res) => {
   const { token, password } = req.body;
   if (typeof token !== 'string' || token.length !== 64) throw fail(400, 'Invalid or expired reset link');
-  if (typeof password !== 'string' || !/^(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{8,}$/.test(password))
-    throw fail(400, 'Password needs 8+ characters, a capital letter and a symbol');
+  if (typeof password !== 'string' || !/^(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{9,}$/.test(password))
+    throw fail(400, 'Password needs at least 9 characters, a capital letter and a symbol');
   const hash = crypto.createHash('sha256').update(token).digest('hex');
   const con = await db.getConnection();
   try {
