@@ -1,9 +1,149 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IronCore Gym</title><link rel="stylesheet" href="css/style.css"></head><body>
-<nav><b>🏋️ IronCore</b><span><a href="#plans">Plans</a><a href="#login">Log in</a><a href="#signup">Register</a></span></nav>
-<header><h1>Train with a plan.<br>See it pay off.</h1><p>Memberships, coaching and progress tracking in one place.</p><a class="btn" href="#signup">Join the gym</a></header>
-<main><h2 id="plans">Membership plans</h2><div id="plan-list" class="cards"></div>
-<div class="cards">
-<form id="login" class="card"><h2>Log in</h2><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label><button>Log in</button><p><a href="reset-password.html">Forgot your password?</a></p></form>
-<form id="signup" class="card"><h2>Join the gym</h2><label>Name<input name="name" required></label><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="9" pattern="(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{9,}" title="Use at least 9 characters, including an uppercase letter and a symbol" required></label><button>Create account</button></form>
-</div></main><footer>IronCore Gym. Train, track, improve.</footer>
-<p id="msg" role="status"></p><script src="js/config.js"></script><script src="js/api.js"></script><script src="js/home.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IronCore Gym | Smart Gym Management</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a class="brand" href="#">
+      <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span>IronCore</span>
+    </a>
+    <div class="nav-links" id="home-nav-links">
+      <a href="#features">Features</a>
+      <a href="#plans">Plans</a>
+      <a href="#login">Log in</a>
+      <a class="btn btn-sm" href="#signup">Join now</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">SMART GYM MANAGEMENT &amp; FITNESS PLATFORM</p>
+      <h1>Train with a plan.<br><span class="text-accent">See it pay off.</span></h1>
+      <p class="hero-sub">Memberships, personal coaching, assigned workouts, and weight progress tracking in one fast, role-based workspace.</p>
+      <div class="hero-actions">
+        <a class="btn" href="#signup">Create free account</a>
+        <a class="btn btn-ghost" href="#plans">View membership plans</a>
+      </div>
+      <div class="hero-highlights" aria-label="Platform highlights">
+        <div class="highlight-item"><strong>3 Roles</strong><span>Member, Trainer &amp; Admin portals</span></div>
+        <div class="highlight-item"><strong>60-Min Guard</strong><span>Conflict-free trainer scheduling</span></div>
+        <div class="highlight-item"><strong>Live Tracking</strong><span>Workout logs &amp; weight charts</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="public-main">
+    <section id="features" class="section">
+      <div class="section-head">
+        <h2>Built for every role in your gym</h2>
+        <p class="section-sub">Each account unlocks focused tools backed by strict server-side role permissions.</p>
+      </div>
+      <div class="cards">
+        <article class="card feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-7 8a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <span class="kicker">Members</span>
+          <h3>Track workouts &amp; progress</h3>
+          <p>Check your membership status, follow assigned plans, log completed workouts, visualize weight trends, and request coaching sessions.</p>
+        </article>
+        <article class="card feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2H9V5Zm0 9 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <span class="kicker">Trainers</span>
+          <h3>Coach without double-booking</h3>
+          <p>Build custom workout routines, assign programs to your roster, monitor member logs, and accept or decline 60-minute appointments in one click.</p>
+        </article>
+        <article class="card feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V7l-8-4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <span class="kicker">Administrators</span>
+          <h3>Run operations cleanly</h3>
+          <p>Manage members, trainers, roles, membership plans, payment records, and schedules with live overview metrics and audit-safe data rules.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="plans" class="section">
+      <div class="section-head">
+        <h2>Membership plans</h2>
+        <p class="section-sub">Straightforward options with full gym access and coaching support.</p>
+      </div>
+      <div id="plan-list" class="cards" aria-live="polite">
+        <div class="card muted-text">Loading membership plans...</div>
+      </div>
+    </section>
+
+    <section class="section auth-grid" aria-label="Account access">
+      <form id="login" class="card auth-card">
+        <h2>Log in</h2>
+        <p class="hint">Access your member, trainer, or administrator workspace.</p>
+        <label>
+          Email
+          <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </label>
+        <label>
+          Password
+          <div class="password-wrap">
+            <input name="password" type="password" autocomplete="current-password" required>
+            <button type="button" class="pwd-toggle" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+        </label>
+        <button type="submit" class="btn-full">Log in</button>
+        <p class="form-footer"><a href="reset-password.html">Forgot your password?</a></p>
+      </form>
+
+      <form id="signup" class="card auth-card">
+        <h2>Join the gym</h2>
+        <p class="hint">Create a member account in seconds.</p>
+        <label>
+          Full name
+          <input name="name" autocomplete="name" maxlength="80" placeholder="Alex Rivera" required>
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </label>
+        <label>
+          Password
+          <div class="password-wrap">
+            <input
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              minlength="9"
+              pattern="(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{9,}"
+              title="Use at least 9 characters, including an uppercase letter and a symbol"
+              data-strength-meter="signup-rules"
+              required
+            >
+            <button type="button" class="pwd-toggle" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+          <ul class="pwd-rules" id="signup-rules" aria-live="polite">
+            <li data-rule="len">At least 9 characters</li>
+            <li data-rule="upper">1 uppercase letter (A-Z)</li>
+            <li data-rule="sym">1 symbol (!@#$...)</li>
+          </ul>
+        </label>
+        <button type="submit" class="btn-full">Create account</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>IronCore Gym &middot; Train, track, improve.</footer>
+  <div id="msg" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

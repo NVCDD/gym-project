@@ -1,6 +1,6 @@
 # IronCore: Smart Gym Management and Fitness Platform
 
-IronCore is a gym management web application for members, trainers, and administrators. Members can manage memberships, track progress, follow assigned workouts, and request training sessions. Trainers manage workout plans and member bookings; administrators manage users, membership plans, and gym records.
+IronCore is a gym management web application for members, trainers, and administrators. Members can manage memberships, track progress with a weight-trend chart, follow assigned workouts, and request training sessions. Trainers manage workout plans, exercises, and member bookings; administrators manage users, roles, membership plans, memberships, payments, and training sessions.
 
 ## Project links
 
@@ -8,17 +8,17 @@ IronCore is a gym management web application for members, trainers, and administ
 - Frontend: https://nvcdd.github.io/gym-project/
 - Backend API base: https://gym-project-production-7d4ac9b1.up.railway.app/api
 
-The frontend is published with GitHub Pages. The Railway backend is connected to the `gym_management` MySQL database; its public `GET /api/plans` endpoint currently returns the three seeded membership plans.
+The frontend is published with GitHub Pages. The Railway backend connects to the hosted MySQL database configured via `DB_NAME`; its public `GET /api/plans` endpoint returns the three seeded membership plans.
 
 ## Technologies
 
-HTML, CSS, vanilla JavaScript, Fetch API, Node.js, Express, MySQL/MariaDB, `mysql2`, `bcryptjs`, JSON Web Tokens, Git, and GitHub Actions. Optional notification integrations use Brevo email and Twilio SMS.
+HTML, CSS, vanilla JavaScript, Fetch API, Node.js, Express, MySQL/MariaDB, `mysql2`, `bcryptjs`, JSON Web Tokens, Stripe Checkout, Git, and GitHub Actions. Optional notification integrations use Brevo email and Twilio SMS.
 
 ## Run locally
 
 1. Start MySQL (XAMPP is one option).
-2. Create a database named `gym_management` and import [`database.sql`](database.sql).
-3. Copy `.env.example` to `backend/.env` and set a strong `JWT_SECRET` and the local database credentials.
+2. Create an empty database (for example, `gym_management`) and import [`database.sql`](database.sql).
+3. Copy `.env.example` to `backend/.env` and set a strong `JWT_SECRET` and your local database credentials.
 4. Install and start the API:
 
    ```powershell
@@ -27,7 +27,7 @@ HTML, CSS, vanilla JavaScript, Fetch API, Node.js, Express, MySQL/MariaDB, `mysq
    npm start
    ```
 
-5. For local development, set `API_URL` in `frontend/js/config.js` to `http://localhost:5000/api`.
+5. For local development, point `API_URL` in `frontend/js/config.js` to `http://localhost:5000/api`.
 6. Serve the frontend from the project root:
 
    ```powershell
@@ -36,7 +36,18 @@ HTML, CSS, vanilla JavaScript, Fetch API, Node.js, Express, MySQL/MariaDB, `mysq
 
 7. Open http://localhost:8000.
 
-## Integration tests
+## Tests
+
+### Unit tests (no database required)
+
+Run validation, RBAC, health-check, and SQL error-classification tests directly:
+
+```powershell
+cd backend
+npm run test:unit
+```
+
+### Integration tests (local `_test` MySQL database)
 
 The backend integration suite uses Node's built-in test runner and a dedicated local MySQL database. Create a separate database whose name ends in `_test`, import `database.sql` into it, then copy `backend/.env.test.example` to `backend/.env.test` and set the local test database credentials and a test-only `JWT_SECRET`. Do not use production credentials or a production database. The test runner refuses database names without the `_test` suffix and non-local hosts.
 
@@ -47,20 +58,21 @@ cd backend
 npm test
 ```
 
-The suite covers signup and login, token validation, member/trainer/admin permissions, CRUD, ownership restrictions, relationships, validation, and error responses. It removes only the rows created by its own run.
+The suite covers signup and login, token validation, member/trainer/admin permissions, CRUD, ownership restrictions, relationships, validation, health checks, 60-minute trainer conflict detection, and error responses. It removes only the rows created by its own run.
 
 ## Main features
 
-- Member registration and login with hashed passwords and two-hour JWTs.
-- Role-based API access for members, trainers, and admins.
-- Database-backed CRUD for gym records, with parameterized SQL and field/row permissions.
-- Membership subscriptions, progress records, workout plans and logs, and training-session requests.
+- Member registration and login with strong password validation (9+ characters, uppercase letter, symbol), bcrypt password hashing, and two-hour JWTs.
+- Role-based API access (RBAC) for members, trainers, and admins with server-side row and field filtering.
+- Database-backed CRUD across 13 related tables with parameterized SQL, explicit input validation, and clear error responses.
+- Public health endpoint (`GET /api/health`) verifying database connectivity without exposing credentials.
+- Membership subscriptions, progress records with an SVG weight-trend chart, workout plans and logs, and training-session requests with transactional 60-minute trainer overlap checks.
 - Expiring, one-use password recovery links sent through Brevo.
-- Member weight-trend chart and transactional trainer conflict checks for 60-minute sessions.
 - Stripe Checkout payments with webhook-confirmed membership activation.
 - A daily reminder job for memberships expiring in seven days or one day.
-- Dashboards tailored to each role.
-- Optional email and SMS notifications.
+- Responsive sidebar dashboard (desktop sidebar + mobile drawer) tailored to each role, with rich overviews, one-click trainer appointment actions, role-filtered dropdowns, live search, in-app delete confirmation dialogs, show/hide password controls, and live password-strength checklists.
+- Auth endpoint rate limiting, security headers, strict record ID and integer validation, and graceful `SIGTERM`/`SIGINT` server shutdown.
+- Optional Brevo email and Twilio SMS notifications on bookings, workout assignments, payment confirmations, and reminders.
 
 Public registration always creates a member account. To promote the first account to admin in a development database, run:
 
@@ -68,13 +80,21 @@ Public registration always creates a member account. To promote the first accoun
 UPDATE users SET role='admin' WHERE email='your@email.com';
 ```
 
-## Deployment
+## Deployment & migrations
 
-The GitHub Actions workflow at [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `frontend/` to GitHub Pages. The backend runs on Railway with a MySQL database. `database.sql` is for fresh installs; apply [`backend/migrations/001_optional_features.sql`](backend/migrations/001_optional_features.sql) once to an existing database before deploying these features.
+The GitHub Actions workflow at [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `frontend/` to GitHub Pages. The backend runs on Railway with a MySQL database (root directory `/backend`).
 
-Set `FRONTEND_URL` to the GitHub Pages origin and `FRONTEND_BASE_URL` to `https://nvcdd.github.io/gym-project`. Password recovery and reminders require `BREVO_API_KEY` and `EMAIL_FROM`. Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `STRIPE_CURRENCY`; configure a Stripe webhook for `checkout.session.completed` and `checkout.session.expired` at `<backend URL>/api/stripe/webhook`. Use Stripe test keys until the merchant account is ready for live payments. The running API schedules reminders daily at 08:00 UTC; run `cd backend && npm run reminders` for a manual run.
+- `database.sql` is for **fresh empty databases only**. Do not run it blindly on a populated database.
+- For existing databases (such as Railway's `railway` database), apply the additive, repeat-safe migration [`backend/migrations/001_optional_features.sql`](backend/migrations/001_optional_features.sql) or run:
 
-The deployed app includes the feature code, but provider credentials are intentionally not committed. Password recovery, email reminders, and paid Checkout stay unavailable until their provider variables are set.
+  ```powershell
+  cd backend
+  npm run migrate
+  ```
+
+Set `FRONTEND_URL` to the GitHub Pages origin and `FRONTEND_BASE_URL` to `https://nvcdd.github.io/gym-project`. Password recovery and reminders require `BREVO_API_KEY` and `EMAIL_FROM`. SMS notifications require `TWILIO_SID`, `TWILIO_TOKEN`, and `TWILIO_FROM`. Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `STRIPE_CURRENCY`; configure a Stripe webhook for `checkout.session.completed` and `checkout.session.expired` at `<backend URL>/api/stripe/webhook`. The running API schedules reminders daily at 08:00 UTC; run `cd backend && npm run reminders` for a manual run.
+
+Provider credentials are intentionally not committed. Password recovery, email/SMS notifications, and paid Checkout remain safely disabled until their environment variables are configured.
 
 ## Individual project contribution
 

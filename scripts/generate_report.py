@@ -171,6 +171,10 @@ story += [card_table(db_rows, [1.55 * inch, 4.85 * inch]), P("Security and valid
           Preformatted("id = jwt.verify(\n  (req.headers.authorization || '').slice(7),\n  process.env.JWT_SECRET\n).id;", ParagraphStyle("Code", fontName="Courier", fontSize=7.8, leading=10.2,
                                                                                textColor=INK, backColor=PALE, borderColor=LINE,
                                                                                borderWidth=0.5, borderPadding=7)),
+          P("Central RBAC & parameterized CRUD (backend/controllers/permissions.js & crud.js)", "CodeLabel"),
+          Preformatted("progress: { trainer: read(MY_MEMBERS),\n  member: ['crud', 'member_id=?', ['weight_kg','recorded_on','note']] }\nconst [rows] = await db.query(\n  `SELECT ${columns}${extra} FROM ${table} WHERE ${where} ORDER BY ${order}`, ids\n);", ParagraphStyle("Code2", fontName="Courier", fontSize=7.6, leading=10.0,
+                                                                               textColor=INK, backColor=PALE, borderColor=LINE,
+                                                                               borderWidth=0.5, borderPadding=7)),
           P("Database access uses parameterized values and allow-listed table/field permissions in backend/controllers/crud.js and backend/controllers/permissions.js.", "Smallx")]
 
 story += [PageBreak(), P("Application screenshots", "H1x"),
@@ -202,13 +206,13 @@ story += [PageBreak(), P("Run, deployment, and next steps", "H1x"),
           bullet("Start MySQL, create gym_management, and import database.sql."),
           bullet("Copy .env.example to backend/.env and set JWT_SECRET and local database credentials."),
           bullet("Run npm install and npm start from backend/; serve frontend/ locally on port 8000."),
-          P("Mandatory integration tests", "H2x"),
-          P("The backend suite uses Node's built-in test runner and a dedicated local MySQL database ending in _test. On December 30, 2026, all five test groups passed against gym_management_test. The groups cover signup and validation, login and token checks, member ownership and CRUD, trainer permissions and workout relationships, and admin CRUD and membership relationships. Test fixtures are removed after each run; the seeded test schema is retained."),
+          P("Automated testing", "H2x"),
+          P("The backend includes both a standalone unit suite (npm run test:unit — 8 tests covering validation, RBAC rules, Bearer authentication, auth rate limiting, CRUD constraints, health checks, and SQL 400 vs. 500 error classification) and a MySQL integration suite (npm test) restricted to a local database ending in _test. Earlier on December 30, 2026, the five core integration groups passed against gym_management_test; test fixtures are removed after each run while preserving the seeded schema."),
           P("Project links", "H2x"),
           P("GitHub repository: <link href='https://github.com/NVCDD/gym-project' color='#16A89A'>github.com/NVCDD/gym-project</link><br/>Frontend: <link href='https://nvcdd.github.io/gym-project/' color='#16A89A'>nvcdd.github.io/gym-project</link><br/>Backend API: <link href='https://gym-project-production-7d4ac9b1.up.railway.app/api' color='#16A89A'>gym-project-production-7d4ac9b1.up.railway.app/api</link>")]
 status_rows = [[P("Deployment check", "CodeLabel"), P("Verified result", "CodeLabel")],
                [P("GitHub Pages", "Smallx"), P("The frontend URL returned HTTP 200.", "Smallx")],
-               [P("Railway API and database", "Smallx"), P("The API connects to the hosted gym_management database. GET /api/plans returned HTTP 200 with all three seeded membership plans.", "Smallx")]]
+               [P("Railway API and database", "Smallx"), P("The API connects to the hosted Railway MySQL database. GET /api/plans returned HTTP 200 with all three seeded membership plans.", "Smallx")]]
 story += [card_table(status_rows, [1.55 * inch, 4.85 * inch]),
           P("Conclusion", "H2x"),
           P("IronCore brings a browser interface, Express API, and relational database together to support common gym workflows. Authentication, role-based access, and linked records form the core of the application. The frontend and backend are deployed, and the live API can read the seeded membership plans from MySQL."),

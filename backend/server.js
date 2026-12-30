@@ -1,4 +1,20 @@
 require('dotenv').config();
 const app = require('./app');
-require('./utils/reminders').scheduleMembershipReminders();
-app.listen(process.env.PORT || 5000, () => console.log('API running'));
+const db = require('./database');
+const { scheduleMembershipReminders } = require('./utils/reminders');
+
+scheduleMembershipReminders();
+
+const port = process.env.PORT || 5000;
+const server = app.listen(port, () => console.log(`API running on port ${port}`));
+
+function shutdown(signal) {
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  server.close(() => {
+    db.end().catch(() => {}).finally(() => process.exit(0));
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

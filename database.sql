@@ -1,4 +1,5 @@
--- Create the empty database "gym_management" first, select it, then import this file.
+-- Fresh-install schema only: select your empty target database first (e.g. "gym_management" locally or "railway" on Railway), then import this file.
+-- Do NOT run this file blindly on an already populated database; use backend/migrations/001_optional_features.sql (or `npm run migrate`) for repeat-safe updates.
 CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL CHECK (name<>''),
  email VARCHAR(120) NOT NULL UNIQUE, password_hash VARCHAR(100) NOT NULL,
  role ENUM('member','trainer','admin') NOT NULL DEFAULT 'member', phone VARCHAR(30), trainer_id INT,

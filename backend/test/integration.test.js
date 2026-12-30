@@ -90,6 +90,7 @@ test('signup validates inputs and never accepts a public role escalation', async
   const [[created]] = await db.query('SELECT id FROM users WHERE email=?', [email]);
   users.publicSignup = { id: created.id, email };
   await call('/register', { method: 'POST', body: { name: '', email: 'bad', password: 'weak' }, expected: 400 });
+  await call('/register', { method: 'POST', body: { name: 'Too short', email: `short-${suffix}@example.test`, password: 'Abcdef!8' }, expected: 400 });
   await call('/register', { method: 'POST', body: { name: 'Duplicate', email, password }, expected: 400 });
 });
 
@@ -158,6 +159,39 @@ test('admin CRUD and membership foreign-key relationships', async () => {
   await call(`/membership_plans/${plan.data.id}`, { method: 'PUT', token, body: { name: changed }, expected: 200 });
   const list = await call('/membership_plans', { token, expected: 200 });
   assert.ok(list.data.some(row => row.id === plan.data.id && row.name === changed));
+  await call(`/memberships/${membership.data.id}`, { method: 'PUT', token, body: { status: 'Cancelled' }, expected: 200 });
   await call(`/membership_plans/${plan.data.id}`, { method: 'DELETE', token, expected: 400 });
   await call('/membership_plans', { method: 'POST', token, body: { name: `invalid-${suffix}`, price: -5, duration_days: 10 }, expected: 400 });
+});
+
+test('health check and transactional 60-minute trainer booking conflict detection', async () => {
+  const health = await call('/health', { expected: 200 });
+  assert.equal(health.data.status, 'ok');
+  assert.equal(health.data.database, 'connected');
+
+  const futureSlot = '2028-06-15 10:00:00';
+  const overlapSlot = '2028-06-15 10:30:00';
+  const created = await call('/training_sessions', {
+    method: 'POST',
+    token: users.member.token,
+    body: { starts_at: futureSlot },
+    expected: 201
+  });
+  await call('/training_sessions', {
+    method: 'POST',
+    token: users.member.token,
+    body: { starts_at: overlapSlot },
+    expected: 409
+  });
+  await call(`/training_sessions/${created.data.id}`, {
+    method: 'PUT',
+    token: users.trainer.token,
+    body: { status: 'Accepted' },
+    expected: 200
+  });
+  await call(`/training_sessions/${created.data.id}`, {
+    method: 'DELETE',
+    token: users.member.token,
+    expected: 200
+  });
 });
