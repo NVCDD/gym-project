@@ -4,6 +4,7 @@
   "scripts": {
     "start": "node server.js",
     "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed-demo.js",
     "reminders": "node scripts/send-membership-reminders.js",
     "test": "node --test test/integration.test.js",
     "test:unit": "node --test test/unit.test.js"

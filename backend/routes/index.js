@@ -3,12 +3,12 @@ const db = require('../database');
 const { login, only, wrap } = require('../middleware/auth');
 const createRateLimiter = require('../middleware/rateLimit');
 const auth = require('../controllers/auth');
-const member = require('../controllers/member');
+const store = require('../controllers/store');
 const crud = require('../controllers/crud');
-const payments = require('../controllers/payments');
 
 const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 40 });
 
+// Public endpoints
 router.get('/health', async (req, res) => {
   try {
     await db.query('SELECT 1');
@@ -23,22 +23,22 @@ router.post('/register', authLimiter, wrap(auth.register));
 router.post('/login', authLimiter, wrap(auth.login));
 router.post('/password-reset/request', authLimiter, wrap(auth.requestPasswordReset));
 router.post('/password-reset/complete', authLimiter, wrap(auth.resetPassword));
-router.get('/plans', wrap(member.plans));              // public
 
-router.use(login);                                     // everything below needs a token
+router.get('/products', wrap(store.catalog));
+router.get('/brands', wrap(store.brands));
+router.get('/products/:id/reviews', wrap(store.productReviews));
+router.post('/orders/guest', authLimiter, wrap(store.createGuestOrder));
 
-router.get('/me', wrap(async (req, res) => {
-  let trainerName = null;
-  if (req.user.trainer_id) {
-    const [[t]] = await db.query('SELECT name FROM users WHERE id=?', [req.user.trainer_id]);
-    trainerName = t ? t.name : null;
-  }
-  res.json({ ...req.user, trainer_name: trainerName });
-}));
+// Protected endpoints (JWT required)
+router.use(login);
 
-router.get('/stats', wrap(member.stats));
-router.post('/subscribe', only('member'), wrap(member.subscribe));
-router.post('/checkout', only('member'), wrap(payments.checkout));
+router.get('/me', (req, res) => res.json(req.user));
+router.get('/stats', wrap(store.stats));
+
+router.get('/orders', wrap(store.listOrders));
+router.post('/orders', only('customer', 'admin', 'staff'), wrap(store.createOrder));
+router.put('/orders/:id/status', wrap(store.updateOrderStatus));
+
 router.get('/:resource', wrap(crud.list));
 router.post('/:resource', wrap(crud.create));
 router.put('/:resource/:id', wrap(crud.update));

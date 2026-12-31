@@ -6,6 +6,13 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 // Express 4 does not catch rejected promises from async route handlers
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
+// Maps legacy gym roles cleanly so existing accounts keep working without data loss
+function normalizeRole(role) {
+  if (role === 'member') return 'customer';
+  if (role === 'trainer') return 'staff';
+  return role;
+}
+
 const login = wrap(async (req, res, next) => {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
@@ -18,13 +25,14 @@ const login = wrap(async (req, res, next) => {
     throw fail(401, 'Please log in');
   }
 
-  // Read the role from the database, never from the browser
-  const [[user]] = await db.query('SELECT id,name,role,trainer_id FROM users WHERE id=?', [id]);
+  // Read the live role from MySQL on every request, never trusting the browser
+  const [[user]] = await db.query('SELECT id,name,email,role,phone,address FROM users WHERE id=?', [id]);
   if (!user) throw fail(401, 'Please log in');
-  req.user = user;
+  req.user = { ...user, role: normalizeRole(user.role) };
   next();
 });
 
-const only = role => (req, res, next) => next(req.user.role === role ? undefined : fail(403, 'Not allowed'));
+const only = (...roles) => (req, res, next) =>
+  next(roles.includes(req.user.role) ? undefined : fail(403, 'Not allowed'));
 
-module.exports = { login, only, wrap, fail };
+module.exports = { login, only, wrap, fail, normalizeRole };

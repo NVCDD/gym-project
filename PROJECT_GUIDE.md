@@ -1,53 +1,35 @@
 # Project guide (for your presentation)
 
 ## Explain it in one minute
-The browser renders responsive HTML/CSS/JS pages. JavaScript uses `fetch` to call an Express REST API. The API verifies the user's JWT, loads their live role from MySQL, checks central RBAC rules, runs parameterized SQL queries, and returns JSON that updates the dashboard.
+IronCore Pro Gear is a full-stack gym apparel, machines, and equipment e-commerce platform. The browser renders a branded storefront (Men’s Clothes, Women’s Clothes, Commercial Machines, Equipment, Footwear, Accessories) with color swatches, size selectors, and a shopping cart. JavaScript uses `fetch` to call a Node.js + Express REST API backed by MySQL. The API enforces JWT authentication, three-role RBAC (`customer`, `staff`, `admin`), transactional stock-safe checkout, and role-tailored dashboards.
 
 ## Files
 | File | What it does | Why |
 |---|---|---|
-| `server.js` | Loads `.env`, schedules reminders, starts HTTP server | Clean entry point |
-| `app.js` | Express middleware, security headers, Stripe webhook, error handler | Distinguishes client 400 vs server/DB 500 errors |
-| `database.js` | `mysql2/promise` connection pool with `STRICT_ALL_TABLES` | Reuses connections, keeps credentials in env vars |
-| `routes/index.js` | Maps public (`/health`, `/plans`, auth) and protected routes | One clear map of the API |
-| `middleware/auth.js` | Verifies Bearer JWT and loads live role from MySQL | Never trusts roles from the browser |
-| `middleware/rateLimit.js` | Lightweight in-memory rate limiting on auth routes | Protects login/signup/reset from brute force |
-| `controllers/auth.js` | Register, login, and 30-minute one-use password reset | Strong password rules + bcrypt hashing |
-| `controllers/permissions.js` | Actions, row scope, and writable fields per role | Central RBAC source of truth |
-| `controllers/crud.js` | Generic CRUD with validation and 60-minute booking checks | One consistent, safe layer for all resources |
-| `controllers/member.js` | Public plans list and role-scoped dashboard stats | Role-aware overview metrics |
-| `controllers/payments.js` | Stripe Checkout sessions and webhook activation | Activates memberships only after verified payment |
-| `utils/validate.js` | Shared email, password, date, and datetime validators | Prevents validation drift across controllers |
-| `utils/notify.js` | Optional Brevo email and Twilio SMS notifications | Non-blocking; skipped cleanly if keys are unset |
-| `utils/reminders.js` | Daily 08:00 UTC job for 7-day and 1-day expiry emails | Deduplicated via `membership_reminders` |
-| `scripts/migrate.js` | Additive, repeat-safe migration runner | Preserves existing MySQL data safely |
-| `js/dashboard.js` | Builds role tabs, overview, charts, search, tables, forms | One modular dashboard serving three roles |
+| `server.js` | Verifies store schema on boot, starts Express, handles graceful shutdown | Clean production entry point |
+| `app.js` | Security headers, CORS, JSON limits, 404 & SQL 400-vs-500 error handler | Keeps client vs server errors accurate |
+| `database.js` | `mysql2/promise` pool with keep-alive and `STRICT_ALL_TABLES` | Reuses connections; credentials stay in env |
+| `utils/ensureSchema.js` | Additive, repeat-safe store schema & 16-product catalog initializer | Safe on both fresh and existing databases |
+| `routes/index.js` | Public (`/health`, `/products`, `/brands`, auth) and protected routes | Clear map of the full API |
+| `middleware/auth.js` | Verifies Bearer JWT and loads live role from MySQL | Never trusts browser roles |
+| `middleware/rateLimit.js` | Rate-limits login, signup, and password reset routes | Protects against brute force |
+| `controllers/auth.js` | Register (`customer`), login (2h JWT), 30-min password reset | Strong 9+ char password hashing with bcrypt |
+| `controllers/store.js` | Catalog filters/search/sort, KPIs, itemized orders, transactional checkout & status updates | Atomic stock deduction and cancellation restore |
+| `controllers/permissions.js` | Central RBAC matrix for `customer`, `staff`, and `admin` | One source of truth for access control |
+| `controllers/crud.js` | Generic CRUD for users, products, orders, reviews with strict validation | Zero SQL injection; clear 400 errors |
+| `utils/notify.js` | Optional Brevo email & Twilio SMS order alerts | Non-blocking; skipped safely if keys unset |
+| `js/home.js` | Department showcase, brand/category filters, color/size modal, cart drawer, checkout | Full shopping experience without frameworks |
+| `js/dashboard.js` | Responsive sidebar dashboard for Customer, Staff, and Admin | One portal adapting cleanly to all 3 roles |
 
-## Authentication
-Register: validates name, normalized email, and strong password (9+ chars, uppercase, symbol), hashes with `bcryptjs`, and always assigns the `member` role. Login: verifies the hash and signs a 2-hour JWT stored in `sessionStorage`. Password reset sends a one-time 30-minute token hashed with SHA-256 in `password_reset_tokens`.
-
-## Role permissions (RBAC)
-Example: `member: ['crud', 'member_id=?', ['weight_kg', 'recorded_on', 'note']]` means a member can create, read, update, and delete only their own progress rows and only those whitelisted columns. `?` is bound to `req.user.id` from the database, so tampering with IDs in the request cannot access another member's data.
-
-## CRUD
-| Action | HTTP | SQL |
-|---|---|---|
-| Create | `POST /api/progress` | `INSERT` |
-| Read | `GET /api/progress` | `SELECT` |
-| Update | `PUT /api/progress/3` | `UPDATE` |
-| Delete | `DELETE /api/progress/3` | `DELETE` |
-
-## Table relationships (13 tables)
-- A member may have one assigned trainer (`users.trainer_id -> users.id`).
-- A membership links a member to a plan; payments and reminders link to a membership.
-- Workout plans and exercises are many-to-many through `workout_plan_exercises`.
-- Plans and members are many-to-many through `workout_assignments`; `workout_logs` belong to an assignment.
-- `training_sessions` links a member and trainer with an index for 60-minute overlap checks.
-- `password_reset_tokens` links one-time reset hashes to `users`.
+## Relational data model (6 core store tables)
+- `users` — accounts with `customer`, `staff`, or `admin` role, phone, and shipping address.
+- `products` — gym clothes (Men/Women), commercial machines, equipment, footwear, and accessories with brand, price, stock, sizes/specs, available colors, and image.
+- `orders` — linked to `users(id)` (`customer_id`), storing total amount, status (`Pending`, `Processing`, `Shipped`, `Delivered`, `Cancelled`), and shipping address.
+- `order_items` — many-to-many join linking `orders` and `products` with quantity, snapshot `unit_price`, and chosen size + color (`selected_option`).
+- `product_reviews` — 1–5 star ratings and comments linked to `products` and `users` (unique per customer/product).
+- `password_reset_tokens` — SHA-256 hashed one-time 30-minute recovery links linked to `users`.
 
 ## Likely presentation questions
-- **SQL injection?** Every user value is bound through `?` placeholders; table and column names are strictly whitelisted in `permissions.js`.
-- **XSS?** `safe()` HTML-escapes all API values before rendering them into the DOM.
-- **Why check roles on the backend?** Frontend code runs in the user's browser and can be modified; backend middleware enforces RBAC on every request.
-- **Why use transactions?** Checkout, password reset, and 60-minute trainer conflict checks lock and update rows atomically so concurrent requests cannot double-book or leave partial state.
-- **External integrations?** Brevo (email), Twilio (SMS), and Stripe Checkout are built in and fail gracefully when their environment keys are not configured.
+- **How do you prevent overselling?** `POST /api/orders` runs inside a MySQL transaction using `SELECT ... FOR UPDATE` on the ordered products, checks live stock, deducts stock, and inserts `orders` + `order_items` atomically (returning HTTP `409 Conflict` if stock is insufficient). Cancelling a pending order restores stock atomically.
+- **SQL injection & XSS?** Every user value uses parameterized `?` SQL placeholders; table/column names come only from `permissions.js`; `safe()` HTML-escapes all API text on the frontend.
+- **Why check roles on the backend?** Anyone can inspect or edit browser JavaScript; `middleware/auth.js` always reads the user’s live role from MySQL before enforcing `permissions.js`.

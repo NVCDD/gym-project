@@ -1,13 +1,11 @@
 const express = require('express');
 const cors = require('cors');
-const { wrap } = require('./middleware/auth');
-const payments = require('./controllers/payments');
 
 if (!process.env.JWT_SECRET) throw new Error('Set JWT_SECRET in .env');
 
 const KNOWN_CLIENT_ERRORS = {
   ER_DUP_ENTRY: 'That record already exists',
-  ER_ROW_IS_REFERENCED_2: 'This record is in use, so it cannot be deleted',
+  ER_ROW_IS_REFERENCED_2: 'This record is linked to existing orders, so it cannot be deleted',
   ER_NO_REFERENCED_ROW_2: 'The selected related record does not exist',
   ER_BAD_NULL_ERROR: 'Please fill in all required fields',
   ER_CHECK_CONSTRAINT_VIOLATED: 'One or more values are outside the allowed range',
@@ -39,7 +37,6 @@ app.use((req, res, next) => {
 });
 
 app.use(cors({ origin: process.env.FRONTEND_URL || '*' }));
-app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), wrap(payments.webhook));
 app.use(express.json({ limit: '100kb' }));
 app.use('/api', require('./routes'));
 

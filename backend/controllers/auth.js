@@ -6,19 +6,23 @@ const { fail } = require('../middleware/auth');
 const sendEmail = require('../utils/email');
 const { normalizeEmail, isValidEmail, isValidPassword, PASSWORD_MESSAGE } = require('../utils/validate');
 
-const frontend = () => (process.env.FRONTEND_BASE_URL || process.env.FRONTEND_URL || 'http://localhost:8000').replace(/\/$/, '');
+const frontend = () => (process.env.FRONTEND_BASE_URL || process.env.FRONTEND_URL || 'http://localhost:8080').replace(/\/$/, '');
 
 exports.register = async (req, res) => {
-  const { name, email, password } = req.body || {};
+  const { name, email, password, phone, address } = req.body || {};
   const cleanEmail = normalizeEmail(email);
   if (typeof name !== 'string' || !name.trim()) throw fail(400, 'Enter your name');
   if (name.trim().length > 80) throw fail(400, 'Name must be 80 characters or fewer');
   if (!isValidEmail(cleanEmail)) throw fail(400, 'Enter a valid email');
   if (!isValidPassword(password)) throw fail(400, PASSWORD_MESSAGE);
-  // The role is not read from the request: public sign-up always creates a member
+
+  const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim().slice(0, 30) : null;
+  const cleanAddress = typeof address === 'string' && address.trim() ? address.trim().slice(0, 255) : null;
+
+  // Public sign-up always creates a customer account (role is never read from the request)
   await db.query(
-    'INSERT INTO users (name,email,password_hash) VALUES (?,?,?)',
-    [name.trim(), cleanEmail, await bcrypt.hash(password, 10)]
+    "INSERT INTO users (name,email,password_hash,role,phone,address) VALUES (?,?,?,'customer',?,?)",
+    [name.trim(), cleanEmail, await bcrypt.hash(password, 10), cleanPhone, cleanAddress]
   );
   res.status(201).json({ message: 'Account created. You can log in now.' });
 };
@@ -43,7 +47,6 @@ exports.requestPasswordReset = async (req, res) => {
     throw fail(503, 'Password recovery email is not configured');
   }
   const [[user]] = await db.query('SELECT id FROM users WHERE email=?', [email]);
-  // Always return the same message, whether or not the email exists.
   if (user) {
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
@@ -53,7 +56,7 @@ exports.requestPasswordReset = async (req, res) => {
       [user.id, tokenHash]
     );
     const link = `${frontend()}/reset-password.html?token=${token}`;
-    await sendEmail(email, 'Reset your IronCore password', `This link expires in 30 minutes: ${link}`);
+    await sendEmail(email, 'Reset your IronCore Pro Gear password', `This link expires in 30 minutes: ${link}`);
   }
   res.json({ message: 'If the account exists, a password reset link has been sent.' });
 };

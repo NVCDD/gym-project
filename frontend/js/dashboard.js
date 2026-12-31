@@ -2,137 +2,57 @@ const $ = id => document.getElementById(id);
 
 // Tabs for each role: [title, resource, actions (c,u,d), form fields, optional user-role filter, nav group]
 const TABS = {
-  member: [
+  customer: [
     ['Overview', 'stats', '', '', null, 'Workspace'],
-    ['My workout plans', 'workout_assignments', '', '', null, 'Training'],
-    ['Workout details', 'workout_plan_exercises', '', '', null, 'Training'],
-    ['Exercise guide', 'exercises', '', '', null, 'Training'],
-    ['Completed workouts', 'workout_logs', 'cd', 'assignment_id done_on', null, 'Training'],
-    ['My progress', 'progress', 'cud', 'weight_kg recorded_on note', null, 'Training'],
-    ['Appointments', 'training_sessions', 'cd', 'starts_at', null, 'Coaching'],
-    ['Membership plans', 'membership_plans', '', '', null, 'Account & Billing'],
-    ['My membership', 'memberships', '', '', null, 'Account & Billing'],
-    ['Payments', 'payments', '', '', null, 'Account & Billing'],
-    ['My profile', 'users', 'u', 'name phone password', null, 'Account & Billing']
+    ['My orders', 'orders', '', '', null, 'Shopping'],
+    ['My reviews', 'product_reviews', 'cud', 'product_id rating comment', null, 'Shopping'],
+    ['My profile', 'users', 'u', 'name phone address password', null, 'Account']
   ],
-  trainer: [
+  staff: [
     ['Overview', 'stats', '', '', null, 'Workspace'],
-    ['My members', 'users', '', '', null, 'Coaching'],
-    ['Workout plans', 'workout_plans', 'cud', 'title notes', null, 'Coaching'],
-    ['Plan exercises', 'workout_plan_exercises', 'cud', 'workout_plan_id exercise_id sets reps', null, 'Coaching'],
-    ['Assign plans', 'workout_assignments', 'cd', 'workout_plan_id member_id', null, 'Coaching'],
-    ['Exercises', 'exercises', 'cud', 'name instructions', null, 'Coaching'],
-    ['Member progress', 'progress', '', '', null, 'Tracking'],
-    ['Completed workouts', 'workout_logs', '', '', null, 'Tracking'],
-    ['Appointments', 'training_sessions', 'u', 'status', null, 'Schedule']
+    ['Order fulfillment', 'orders', '', '', null, 'Operations'],
+    ['Products & stock', 'products', 'cud', 'name brand category price stock size_or_spec available_colors featured description', null, 'Operations'],
+    ['Customer reviews', 'product_reviews', '', '', null, 'Feedback']
   ],
   admin: [
     ['Overview', 'stats', '', '', null, 'Workspace'],
-    ['Members', 'users', 'cud', 'name email password phone trainer_id', 'member', 'People'],
-    ['Trainers', 'users', 'cud', 'name email password phone', 'trainer', 'People'],
-    ['Users and roles', 'users', 'cud', 'name email password role phone trainer_id', null, 'People'],
-    ['Membership plans', 'membership_plans', 'cud', 'name price duration_days description', null, 'Billing & Plans'],
-    ['Memberships', 'memberships', 'cud', 'member_id plan_id start_date end_date status', null, 'Billing & Plans'],
-    ['Payments', 'payments', 'cud', 'membership_id amount paid_on status', null, 'Billing & Plans'],
-    ['Exercises', 'exercises', 'cud', 'name instructions', null, 'Training'],
-    ['Training sessions', 'training_sessions', 'cud', 'member_id trainer_id starts_at status', null, 'Training']
+    ['Orders management', 'orders', 'd', '', null, 'Store Operations'],
+    ['Products & catalog', 'products', 'cud', 'name brand category price stock size_or_spec available_colors featured description', null, 'Store Operations'],
+    ['Customers', 'users', 'cud', 'name email password phone address', 'customer', 'People'],
+    ['Staff & admins', 'users', 'cud', 'name email password role phone address', null, 'People'],
+    ['Product reviews', 'product_reviews', 'd', '', null, 'Feedback']
   ]
 };
 
 const QUICK_ACTIONS = {
-  member: ['My progress', 'Appointments', 'My workout plans', 'Membership plans'],
-  trainer: ['Appointments', 'Workout plans', 'Assign plans', 'Member progress'],
-  admin: ['Members', 'Memberships', 'Membership plans', 'Training sessions']
-};
-
-// Permitted lookup tables per role (avoids unnecessary 403 requests in DevTools console)
-const ROLE_LOOKUPS = {
-  member: {
-    wave1: ['users', 'membership_plans', 'exercises', 'workout_plans'],
-    wave2: ['workout_assignments', 'memberships']
-  },
-  trainer: {
-    wave1: ['users', 'exercises', 'workout_plans'],
-    wave2: ['workout_assignments']
-  },
-  admin: {
-    wave1: ['users', 'membership_plans', 'exercises', 'workout_plans'],
-    wave2: ['memberships']
-  }
-};
-
-const LINKS = {
-  member_id: 'users',
-  trainer_id: 'users',
-  plan_id: 'membership_plans',
-  exercise_id: 'exercises',
-  workout_plan_id: 'workout_plans',
-  assignment_id: 'workout_assignments',
-  membership_id: 'memberships'
-};
-
-const STATUS_OPTIONS = {
-  training_sessions: ['Pending', 'Accepted', 'Rejected'],
-  memberships: ['Pending', 'Active', 'Cancelled'],
-  payments: ['Pending', 'Paid', 'Cancelled']
-};
-
-const DEFAULT_STATUS = {
-  training_sessions: 'Pending',
-  memberships: 'Active',
-  payments: 'Paid'
+  customer: ['My orders', 'My reviews', 'My profile'],
+  staff: ['Order fulfillment', 'Products & stock', 'Customer reviews'],
+  admin: ['Orders management', 'Products & catalog', 'Customers', 'Staff & admins']
 };
 
 const TYPES = {
   password: 'password',
   email: 'email',
-  starts_at: 'datetime-local',
   price: 'number',
-  amount: 'number',
-  weight_kg: 'number',
-  sets: 'number',
-  reps: 'number',
-  duration_days: 'number',
-  start_date: 'date',
-  end_date: 'date',
-  paid_on: 'date',
-  recorded_on: 'date',
-  done_on: 'date'
+  stock: 'number',
+  rating: 'number'
 };
 
 const REQUIRED_FIELDS = new Set([
-  'name', 'email', 'role', 'price', 'duration_days', 'member_id', 'plan_id',
-  'start_date', 'end_date', 'membership_id', 'amount', 'title', 'workout_plan_id',
-  'exercise_id', 'sets', 'reps', 'assignment_id', 'done_on', 'weight_kg',
-  'recorded_on', 'starts_at', 'status'
+  'name', 'email', 'role', 'brand', 'category', 'price', 'stock', 'product_id', 'rating'
 ]);
 
-const TODAY_DEFAULT_FIELDS = new Set(['recorded_on', 'done_on', 'paid_on', 'start_date']);
-const CURRENCY_FIELDS = new Set(['price', 'amount']);
+const CATEGORIES = ['Men', 'Women', 'Machines', 'Equipment', 'Footwear', 'Accessories'];
+const ORDER_STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+const CURRENCY_FIELDS = new Set(['price', 'total_amount', 'unit_price']);
 
 const title = f => f.replace(/_id$/, '').replace(/_/g, ' ');
 const badgeClass = val => 'badge badge-' + String(val ?? '').trim().toLowerCase().replace(/\s+/g, '-');
 
-function todayLocal() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function nowLocalDateTime() {
-  const d = new Date();
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${todayLocal()}T${hh}:${mm}`;
-}
-
 let me;
-let names = {};
-let userRowsByRole = { member: [], trainer: [], admin: [] };
+let productMap = {};
+let userMap = {};
 
-// Accessible in-app delete confirmation modal (falls back cleanly if <dialog> unsupported)
 function confirmDelete(message = 'Are you sure you want to delete this record? This action cannot be undone.') {
   const dialog = $('confirm-dialog');
   if (!dialog || typeof dialog.showModal !== 'function') {
@@ -140,21 +60,14 @@ function confirmDelete(message = 'Are you sure you want to delete this record? T
   }
   $('confirm-text').textContent = message;
   return new Promise(resolve => {
-    const finish = ok => {
-      dialog.close();
-      resolve(ok);
-    };
+    const finish = ok => { dialog.close(); resolve(ok); };
     $('confirm-cancel').onclick = () => finish(false);
     $('confirm-ok').onclick = () => finish(true);
-    dialog.oncancel = e => {
-      e.preventDefault();
-      finish(false);
-    };
+    dialog.oncancel = e => { e.preventDefault(); finish(false); };
     dialog.showModal();
   });
 }
 
-// Responsive drawer controls for tablet/mobile
 function setDrawer(openState) {
   const sidebar = $('sidebar');
   const backdrop = $('drawer-backdrop');
@@ -166,152 +79,179 @@ function setDrawer(openState) {
 }
 
 function syncUserHeader() {
-  const display = `${me.name} (${me.role})`;
   $('who').textContent = me.name;
   $('role-badge').textContent = me.role;
   const mobilePill = $('who-mobile');
-  if (mobilePill) mobilePill.textContent = display;
+  if (mobilePill) mobilePill.textContent = `${me.name} (${me.role})`;
 }
 
-function indexLookupRows(table, rows) {
-  names[table] = {};
-  [...rows].reverse().forEach(r => {
-    if (table === 'users' && userRowsByRole[r.role]) {
-      userRowsByRole[r.role].push([String(r.id), r.name]);
-    }
-    const member = names.users?.[r.member_id];
-    if (table === 'memberships') {
-      const mPlan = names.membership_plans?.[r.plan_id];
-      names[table][r.id] = mPlan || member
-        ? `${mPlan || 'Plan'} — ${member || 'Member'} (#${r.id})`
-        : `#${r.id}`;
-      return;
-    }
-    const wPlan = names.workout_plans?.[r.workout_plan_id];
-    names[table][r.id] = r.name || r.title || (wPlan ? wPlan + (member ? ' for ' + member : '') : '#' + r.id);
-  });
+async function loadLookups() {
+  const [products, users] = await Promise.all([
+    api('/products').catch(() => []),
+    me.role === 'customer' ? Promise.resolve([]) : api('/users').catch(() => [])
+  ]);
+  productMap = {};
+  products.forEach(p => { productMap[p.id] = `${p.brand} — ${p.name}`; });
+  userMap = {};
+  users.forEach(u => { userMap[u.id] = u.name; });
+  userMap[me.id] = me.name;
 }
 
-// Parallel, role-scoped lookup loader (eliminates 403 console noise and cuts latency)
-async function loadNames() {
-  userRowsByRole = { member: [], trainer: [], admin: [] };
-  const plan = ROLE_LOOKUPS[me.role] || { wave1: [], wave2: [] };
-
-  const wave1Data = await Promise.all(
-    plan.wave1.map(async table => [table, await api('/' + table).catch(() => [])])
-  );
-  wave1Data.forEach(([table, rows]) => indexLookupRows(table, rows));
-
-  const wave2Data = await Promise.all(
-    plan.wave2.map(async table => [table, await api('/' + table).catch(() => [])])
-  );
-  wave2Data.forEach(([table, rows]) => indexLookupRows(table, rows));
-
-  if (me.trainer_id && me.trainer_name) {
-    names.users = names.users || {};
-    names.users[me.trainer_id] = me.trainer_name;
+function formatCell(col, val) {
+  if (col === 'product_id') return productMap[val] || `#${val}`;
+  if (col === 'customer_id') return userMap[val] || `#${val}`;
+  if (col === 'featured') return Number(val) ? 'Featured' : 'Standard';
+  if (col === 'rating') return '★'.repeat(Number(val) || 0) + ` (${val}/5)`;
+  if (col === 'image_url') return val ? `<img src="${safe(val)}" alt="" class="table-thumb">` : '—';
+  if (CURRENCY_FIELDS.has(col) && val !== null && val !== undefined && val !== '') {
+    const n = Number(val);
+    return Number.isFinite(n) ? `$${n.toFixed(2)}` : safe(val);
   }
+  return val === null || val === undefined || val === '' ? '—' : safe(val);
 }
 
-function show(f, v) {
-  if (LINKS[f]) return names[LINKS[f]]?.[v] || (v ? '#' + v : '—');
-  if (CURRENCY_FIELDS.has(f) && v !== null && v !== undefined && v !== '') {
-    const n = Number(v);
-    return Number.isFinite(n) ? `$${n.toFixed(2)}` : v;
-  }
-  return v === null || v === undefined || v === '' ? '—' : v;
-}
+function fieldInput(resource, f, value = '', isEditing = false) {
+  const required = REQUIRED_FIELDS.has(f) || (f === 'password' && !isEditing);
 
-function fieldOptions(resource, field) {
-  if (field === 'member_id') {
-    return userRowsByRole.member.length ? userRowsByRole.member : Object.entries(names.users || {});
-  }
-  if (field === 'trainer_id') {
-    return userRowsByRole.trainer.length ? userRowsByRole.trainer : Object.entries(names.users || {});
-  }
-  if (LINKS[field]) return Object.entries(names[LINKS[field]] || {});
-  if (field === 'role') return ['member', 'trainer', 'admin'].map(x => [x, x]);
-  if (field === 'status') return (STATUS_OPTIONS[resource] || STATUS_OPTIONS.training_sessions).map(x => [x, x]);
-  return null;
-}
-
-function input(resource, f, value = '', isEditing = false) {
-  let effectiveValue = value;
-  if (!isEditing && f === 'status' && !effectiveValue) {
-    effectiveValue = DEFAULT_STATUS[resource] || '';
-  } else if (isEditing && resource === 'memberships' && f === 'status' && ['Expired', 'Not started'].includes(effectiveValue)) {
-    effectiveValue = 'Active';
-  } else if (!isEditing && TODAY_DEFAULT_FIELDS.has(f) && !effectiveValue) {
-    effectiveValue = todayLocal();
-  }
-
-  const options = fieldOptions(resource, f);
-  const required = REQUIRED_FIELDS.has(f)
-    || (f === 'password' && !isEditing)
-    || (resource === 'training_sessions' && f === 'trainer_id');
-
-  if (options) {
-    return `<label>${title(f)}
-      <select name="${f}" ${required ? 'required' : ''}>
-        <option value="">Choose ${title(f)}</option>
-        ${options.map(([v, t]) => `<option value="${safe(v)}" ${v == effectiveValue ? 'selected' : ''}>${safe(t)}</option>`).join('')}
+  if (f === 'category') {
+    return `<label>Department / Category
+      <select name="category" required>
+        <option value="">Choose category</option>
+        ${CATEGORIES.map(c => `<option value="${c}" ${c === value ? 'selected' : ''}>${c === 'Men' ? "Men's Clothes" : c === 'Women' ? "Women's Clothes" : c}</option>`).join('')}
       </select>
     </label>`;
   }
 
-  const type = TYPES[f] || 'text';
-  const attrs = [`name="${f}"`, `type="${type}"`, `value="${safe(effectiveValue)}"`];
-  if (type === 'number') {
-    if (['sets', 'reps', 'duration_days'].includes(f)) attrs.push('step="1" min="1"');
-    else if (f === 'weight_kg') attrs.push('step="0.1" min="0.1"');
-    else attrs.push('step="0.01" min="0"');
+  if (f === 'role') {
+    return `<label>Role
+      <select name="role" required>
+        ${['customer', 'staff', 'admin'].map(r => `<option value="${r}" ${r === (value || 'customer') ? 'selected' : ''}>${r}</option>`).join('')}
+      </select>
+    </label>`;
   }
-  if (f === 'starts_at' && !isEditing) {
-    attrs.push(`min="${nowLocalDateTime()}"`);
+
+  if (f === 'featured') {
+    return `<label>Highlight on Storefront
+      <select name="featured">
+        <option value="0" ${Number(value) === 0 ? 'selected' : ''}>Standard</option>
+        <option value="1" ${Number(value) === 1 ? 'selected' : ''}>Featured</option>
+      </select>
+    </label>`;
   }
+
+  if (f === 'product_id') {
+    const opts = Object.entries(productMap);
+    return `<label>Product
+      <select name="product_id" required>
+        <option value="">Choose product</option>
+        ${opts.map(([id, label]) => `<option value="${safe(id)}" ${String(id) === String(value) ? 'selected' : ''}>${safe(label)}</option>`).join('')}
+      </select>
+    </label>`;
+  }
+
+  if (f === 'rating') {
+    return `<label>Rating (1-5)
+      <select name="rating" required>
+        ${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${Number(value || 5) === n ? 'selected' : ''}>${'★'.repeat(n)} (${n}/5)</option>`).join('')}
+      </select>
+    </label>`;
+  }
+
   if (f === 'password') {
-    attrs.push('autocomplete="new-password"');
-    attrs.push('minlength="9"');
-    attrs.push('pattern="(?=.*[A-Z])(?=.*[^A-Za-z0-9\\s]).{9,}"');
-    attrs.push('title="Use at least 9 characters, including an uppercase letter and a symbol"');
-    attrs.push(`placeholder="${isEditing ? 'Leave blank to keep current password' : 'Min 9 chars, 1 uppercase, 1 symbol'}"`);
-    if (required) attrs.push('required');
-    return `<label>${title(f)}
+    const reqAttr = required ? 'required' : '';
+    return `<label>Password
       <div class="password-wrap">
-        <input ${attrs.join(' ')}>
+        <input name="password" type="password" autocomplete="new-password" minlength="9" pattern="(?=.*[A-Z])(?=.*[^A-Za-z0-9\\s]).{9,}" title="Use at least 9 characters, including an uppercase letter and a symbol" placeholder="${isEditing ? 'Leave blank to keep current password' : 'Min 9 chars, 1 uppercase, 1 symbol'}" ${reqAttr}>
         <button type="button" class="pwd-toggle" aria-label="Show password" aria-pressed="false">Show</button>
       </div>
       <small class="field-hint">${isEditing ? 'Leave blank to keep current password.' : 'At least 9 characters, 1 uppercase letter, and 1 symbol.'}</small>
     </label>`;
   }
+
+  const placeholders = {
+    brand: 'Nike, Gymshark, Rogue Fitness, Technogym...',
+    size_or_spec: 'S / M / L / XL or 2 x 20 kg',
+    available_colors: 'Black, Crimson, Charcoal'
+  };
+  const type = TYPES[f] || 'text';
+  const attrs = [`name="${f}"`, `type="${type}"`, `value="${safe(value)}"`];
+  if (placeholders[f]) attrs.push(`placeholder="${placeholders[f]}"`);
+  if (f === 'price') attrs.push('step="0.01" min="0"');
+  if (f === 'stock') attrs.push('step="1" min="0"');
   if (required) attrs.push('required');
   return `<label>${title(f)}<input ${attrs.join(' ')}></label>`;
 }
 
-function renderTable(resource, rows, columns, actions, subscribe) {
+function renderOrderCards(orders, allowDelete) {
+  if (!orders.length) {
+    return `<div class="card empty-state">
+      <p class="muted-text">No orders placed yet.</p>
+      <a href="index.html#shop" class="btn">Browse Pro Gear Catalog</a>
+    </div>`;
+  }
+  const canFulfill = ['admin', 'staff'].includes(me.role);
+  return `<div class="orders-list">
+    ${orders.map(o => `
+      <article class="card order-card">
+        <div class="order-card-head">
+          <div>
+            <strong>Order #${safe(o.id)}</strong>
+            <span class="muted-text"> &middot; ${safe(String(o.created_at || '').slice(0, 16))}</span>
+            ${canFulfill ? `<div class="muted-text">Customer: <strong>${safe(o.customer_name)}</strong> (${safe(o.customer_email)})</div>` : ''}
+          </div>
+          <div class="order-head-right">
+            <span class="${badgeClass(o.status)}">${safe(o.status)}</span>
+            <strong class="order-total">$${Number(o.total_amount).toFixed(2)}</strong>
+          </div>
+        </div>
+
+        <ul class="order-items-list">
+          ${(o.items || []).map(it => `
+            <li>
+              <img src="${safe(it.image_url || 'images/prod-dumbbells.jpg')}" alt="${safe(it.product_name)}" class="table-thumb">
+              <div class="order-item-text">
+                <strong>${safe(it.brand)} ${safe(it.product_name)}</strong>
+                <span class="muted-text">${safe(it.selected_option || 'Standard')} &middot; Qty ${safe(it.quantity)} &times; $${Number(it.unit_price).toFixed(2)}</span>
+              </div>
+            </li>`).join('')}
+        </ul>
+
+        <div class="order-card-foot">
+          <div class="muted-text">
+            <strong>Ship to:</strong> ${safe(o.shipping_address)}
+            ${o.notes ? ` &middot; <strong>Note:</strong> ${safe(o.notes)}` : ''}
+          </div>
+          <div class="btn-row" style="margin-top:0">
+            ${canFulfill && o.status === 'Pending' ? `<button type="button" class="btn-sm btn-secondary" data-ostatus="Processing" data-oid="${o.id}">Mark Processing</button>` : ''}
+            ${canFulfill && ['Pending', 'Processing'].includes(o.status) ? `<button type="button" class="btn-sm btn-success" data-ostatus="Shipped" data-oid="${o.id}">Mark Shipped</button>` : ''}
+            ${canFulfill && o.status === 'Shipped' ? `<button type="button" class="btn-sm btn-success" data-ostatus="Delivered" data-oid="${o.id}">Mark Delivered</button>` : ''}
+            ${((canFulfill && !['Delivered', 'Cancelled'].includes(o.status)) || (me.role === 'customer' && o.status === 'Pending'))
+              ? `<button type="button" class="btn-sm btn-danger" data-ostatus="Cancelled" data-oid="${o.id}">Cancel Order</button>` : ''}
+            ${allowDelete ? `<button type="button" class="btn-sm btn-secondary" data-del-order="${o.id}">Delete</button>` : ''}
+          </div>
+        </div>
+      </article>
+    `).join('')}
+  </div>`;
+}
+
+function renderTable(resource, rows, columns, actions) {
   if (!rows.length) {
     return '<div class="card empty-state"><p class="muted-text">No records found yet.</p></div>';
   }
-  const quickApprove = me.role === 'trainer' && resource === 'training_sessions';
-  const hasActions = Boolean(actions.includes('u') || actions.includes('d') || subscribe || quickApprove);
-
+  const hasActions = Boolean(actions.includes('u') || actions.includes('d'));
   return `<div class="scroll"><table>
     <thead>
       <tr>${columns.map(c => `<th scope="col">${title(c)}</th>`).join('')}${hasActions ? '<th scope="col">Actions</th>' : ''}</tr>
     </thead>
     <tbody>
       ${rows.map(r => `<tr>
-        ${columns.map(c => `<td>${['status', 'timing'].includes(c)
+        ${columns.map(c => `<td>${['status', 'role'].includes(c)
           ? `<span class="${badgeClass(r[c])}">${safe(r[c])}</span>`
-          : safe(show(c, r[c]))}</td>`).join('')}
+          : formatCell(c, r[c])}</td>`).join('')}
         ${hasActions ? `<td class="actions-cell">
-          ${quickApprove && r.status === 'Pending' && r.timing === 'Upcoming'
-            ? `<button type="button" class="btn-success" data-decision="Accepted" data-sid="${r.id}">Accept</button>
-               <button type="button" class="btn-danger" data-decision="Rejected" data-sid="${r.id}">Reject</button>`
-            : ''}
           ${actions.includes('u') ? `<button type="button" class="btn-secondary" data-edit="${r.id}">Edit</button>` : ''}
           ${actions.includes('d') && !(resource === 'users' && r.id === me.id) ? `<button type="button" class="btn-danger" data-del="${r.id}">Delete</button>` : ''}
-          ${subscribe ? `<button type="button" data-sub="${r.id}">Continue to payment</button>` : ''}
         </td>` : ''}
       </tr>`).join('')}
     </tbody>
@@ -319,115 +259,72 @@ function renderTable(resource, rows, columns, actions, subscribe) {
 }
 
 async function renderOverview(tab) {
-  const [heading] = tab;
-  const [stats, sessions, extraList] = await Promise.all([
+  const [stats, orders, products] = await Promise.all([
     api('/stats'),
-    api('/training_sessions').catch(() => []),
-    me.role === 'admin'
-      ? api('/memberships').catch(() => [])
-      : me.role === 'member'
-        ? api('/progress').catch(() => [])
-        : api('/workout_plans').catch(() => []),
-    loadNames()
+    api('/orders').catch(() => []),
+    api('/products').catch(() => [])
   ]);
 
   const shortcuts = (QUICK_ACTIONS[me.role] || [])
     .map(label => `<button type="button" class="btn-secondary" data-goto="${safe(label)}">${safe(label)}</button>`)
     .join('');
 
-  const trainerBanner = me.role === 'member'
-    ? `<div class="banner-note">Assigned trainer: <strong>${safe(me.trainer_name || 'Not assigned yet')}</strong></div>`
-    : '';
+  const lowStock = products.filter(p => Number(p.stock) <= 10).slice(0, 5);
+  const recentOrders = orders.slice(0, 5);
 
-  let primaryPanel = '';
-  let secondaryPanel = '';
+  const ordersPanel = `
+    <section class="card">
+      <h3>${me.role === 'customer' ? 'Recent orders' : 'Latest customer orders'}</h3>
+      ${recentOrders.length
+        ? `<ul class="mini-list">${recentOrders.map(o => `
+            <li>
+              <span><strong>#${o.id}</strong> ${me.role !== 'customer' ? safe(o.customer_name) + ' &middot; ' : ''}$${Number(o.total_amount).toFixed(2)}</span>
+              <span class="btn-row" style="margin-top:0">
+                <span class="${badgeClass(o.status)}">${safe(o.status)}</span>
+                ${['admin', 'staff'].includes(me.role) && o.status === 'Pending'
+                  ? `<button type="button" class="btn-sm btn-success" data-ostatus="Shipped" data-oid="${o.id}">Ship</button>` : ''}
+              </span>
+            </li>`).join('')}</ul>`
+        : '<p class="muted-text">No orders yet. Visit the storefront to place your first order!</p>'}
+    </section>`;
 
-  if (me.role === 'trainer') {
-    const pending = sessions.filter(s => s.status === 'Pending' && s.timing === 'Upcoming').slice(0, 5);
-    primaryPanel = `
-      <section class="card">
-        <h3>Pending appointment requests</h3>
-        ${pending.length
-          ? `<ul class="mini-list">${pending.map(s => `
+  const secondPanel = me.role === 'customer'
+    ? `<section class="card">
+        <h3>Featured gear ready to ship</h3>
+        <ul class="mini-list">
+          ${products.slice(0, 4).map(p => `
+            <li>
+              <span><strong>${safe(p.brand)}</strong> ${safe(p.name)}</span>
+              <strong>$${Number(p.price).toFixed(2)}</strong>
+            </li>`).join('')}
+        </ul>
+        <div class="btn-row"><a href="index.html#shop" class="btn btn-sm">Shop All Gear</a></div>
+      </section>`
+    : `<section class="card">
+        <h3>Low-stock inventory alerts (&le; 10 units)</h3>
+        ${lowStock.length
+          ? `<ul class="mini-list">${lowStock.map(p => `
               <li>
-                <span><strong>${safe(show('member_id', s.member_id))}</strong> &middot; ${safe(s.starts_at)}</span>
-                <span class="btn-row" style="margin-top:0">
-                  <button type="button" class="btn-sm btn-success" data-decision="Accepted" data-sid="${s.id}">Accept</button>
-                  <button type="button" class="btn-sm btn-danger" data-decision="Rejected" data-sid="${s.id}">Reject</button>
-                </span>
+                <span><strong>${safe(p.brand)}</strong> ${safe(p.name)}</span>
+                <span class="badge ${Number(p.stock) === 0 ? 'badge-cancelled' : 'badge-pending'}">${safe(p.stock)} left</span>
               </li>`).join('')}</ul>`
-          : '<p class="muted-text">No pending requests right now.</p>'}
+          : '<p class="muted-text">All catalog items are well stocked.</p>'}
       </section>`;
-    secondaryPanel = `
-      <section class="card">
-        <h3>Your workout plans</h3>
-        ${extraList.length
-          ? `<ul class="mini-list">${extraList.slice(0, 4).map(p => `<li><span>${safe(p.title)}</span><span class="muted-text">${safe(p.notes || 'Active plan')}</span></li>`).join('')}</ul>`
-          : '<p class="muted-text">Create your first workout plan from Workout plans.</p>'}
-      </section>`;
-  } else if (me.role === 'member') {
-    const upcoming = sessions.filter(s => s.timing === 'Upcoming').slice(0, 4);
-    primaryPanel = `
-      <section class="card">
-        <h3>Upcoming appointments</h3>
-        ${upcoming.length
-          ? `<ul class="mini-list">${upcoming.map(s => `
-              <li>
-                <span>${safe(s.starts_at)} &middot; ${safe(show('trainer_id', s.trainer_id))}</span>
-                <span class="${badgeClass(s.status)}">${safe(s.status)}</span>
-              </li>`).join('')}</ul>`
-          : '<p class="muted-text">No upcoming sessions scheduled.</p>'}
-      </section>`;
-    const latest = extraList.slice(0, 4);
-    secondaryPanel = `
-      <section class="card">
-        <h3>Recent progress logs</h3>
-        ${latest.length
-          ? `<ul class="mini-list">${latest.map(p => `<li><span>${safe(p.recorded_on)}</span><strong>${safe(p.weight_kg)} kg</strong></li>`).join('')}</ul>`
-          : '<p class="muted-text">Log your weight in My progress to start your trend chart.</p>'}
-      </section>`;
-  } else {
-    const upcoming = sessions.filter(s => s.timing === 'Upcoming').slice(0, 4);
-    primaryPanel = `
-      <section class="card">
-        <h3>Upcoming training sessions</h3>
-        ${upcoming.length
-          ? `<ul class="mini-list">${upcoming.map(s => `
-              <li>
-                <span>${safe(show('member_id', s.member_id))} with ${safe(show('trainer_id', s.trainer_id))} &middot; ${safe(s.starts_at)}</span>
-                <span class="${badgeClass(s.status)}">${safe(s.status)}</span>
-              </li>`).join('')}</ul>`
-          : '<p class="muted-text">No upcoming training sessions.</p>'}
-      </section>`;
-    const recentMemberships = extraList.slice(0, 4);
-    secondaryPanel = `
-      <section class="card">
-        <h3>Recent memberships</h3>
-        ${recentMemberships.length
-          ? `<ul class="mini-list">${recentMemberships.map(m => `
-              <li>
-                <span>${safe(show('member_id', m.member_id))} &middot; ${safe(show('plan_id', m.plan_id))}</span>
-                <span class="${badgeClass(m.status)}">${safe(m.status)}</span>
-              </li>`).join('')}</ul>`
-          : '<p class="muted-text">No memberships recorded yet.</p>'}
-      </section>`;
-  }
 
   $('view').innerHTML = `
     <div class="view-header">
       <div>
         <h2>Welcome back, ${safe(me.name)}</h2>
-        <p class="muted-text" style="margin:0">${safe(heading)} &middot; ${safe(me.role)} portal</p>
+        <p class="muted-text" style="margin:0">IronCore Pro Gear &middot; ${safe(me.role)} dashboard</p>
       </div>
       <div class="btn-row" style="margin-top:0">${shortcuts}</div>
     </div>
-    ${trainerBanner}
     <div class="cards">
       ${Object.entries(stats).map(([k, v]) => `<div class="card stat-card"><span class="kicker">${safe(k)}</span><strong class="metric">${safe(v)}</strong></div>`).join('')}
     </div>
     <div class="overview-grid">
-      ${primaryPanel}
-      ${secondaryPanel}
+      ${ordersPanel}
+      ${secondPanel}
     </div>
   `;
 
@@ -438,16 +335,16 @@ async function renderOverview(tab) {
       if (next) open(next);
       return;
     }
-    const decisionBtn = e.target.closest('button[data-decision]');
-    if (decisionBtn) {
-      decisionBtn.disabled = true;
+    const statusBtn = e.target.closest('button[data-ostatus]');
+    if (statusBtn) {
+      statusBtn.disabled = true;
       try {
-        await api(`/training_sessions/${decisionBtn.dataset.sid}`, 'PUT', { status: decisionBtn.dataset.decision });
-        say(`Session ${decisionBtn.dataset.decision.toLowerCase()}`);
+        const res = await api(`/orders/${statusBtn.dataset.oid}/status`, 'PUT', { status: statusBtn.dataset.ostatus });
+        say(res.message);
         await open(tab);
       } catch (err) {
         say(err.message, 'error');
-        decisionBtn.disabled = false;
+        statusBtn.disabled = false;
       }
     }
   };
@@ -472,13 +369,65 @@ async function open(tab) {
       return;
     }
 
-    await loadNames();
+    if (resource === 'orders') {
+      const orders = await api('/orders');
+      const allowDelete = actions.includes('d');
+      $('view').innerHTML = `
+        <div class="view-header">
+          <h2>${safe(heading)}</h2>
+          <div class="view-header-right">
+            <span class="count-pill" id="row-count">${orders.length} order${orders.length === 1 ? '' : 's'}</span>
+            <select id="order-status-filter" aria-label="Filter by order status" style="width:auto;margin-top:0">
+              <option value="">All statuses</option>
+              ${ORDER_STATUSES.map(s => `<option value="${s}">${s}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div id="orders-host">${renderOrderCards(orders, allowDelete)}</div>
+      `;
+
+      $('order-status-filter').onchange = e => {
+        const f = e.target.value;
+        const list = f ? orders.filter(o => o.status === f) : orders;
+        $('orders-host').innerHTML = renderOrderCards(list, allowDelete);
+        $('row-count').textContent = `${list.length} of ${orders.length} orders`;
+      };
+
+      $('view').onclick = async e => {
+        const stBtn = e.target.closest('button[data-ostatus]');
+        if (stBtn) {
+          stBtn.disabled = true;
+          try {
+            const res = await api(`/orders/${stBtn.dataset.oid}/status`, 'PUT', { status: stBtn.dataset.ostatus });
+            say(res.message);
+            await open(tab);
+          } catch (err) {
+            say(err.message, 'error');
+            stBtn.disabled = false;
+          }
+          return;
+        }
+        const delBtn = e.target.closest('button[data-del-order]');
+        if (delBtn) {
+          const ok = await confirmDelete('Delete this order permanently?');
+          if (!ok) return;
+          try {
+            await api(`/orders/${delBtn.dataset.delOrder}`, 'DELETE');
+            say('Order deleted');
+            await open(tab);
+          } catch (err) {
+            say(err.message, 'error');
+          }
+        }
+      };
+      return;
+    }
+
+    await loadLookups();
     const rows = (await api('/' + resource)).filter(r => !only || r.role === only);
-    const columns = Object.keys(rows[0] || {}).filter(c => c !== 'id');
-    const subscribe = me.role === 'member' && resource === 'membership_plans';
-    const needsTrainer = me.role === 'member' && resource === 'training_sessions' && !me.trainer_id;
-    const canCreate = actions.includes('c') && !needsTrainer;
-    const showSearch = rows.length > 1;
+    const hideCols = new Set(['id', 'created_at', 'avg_rating', 'review_count']);
+    const columns = Object.keys(rows[0] || {}).filter(c => !hideCols.has(c));
+    const canCreate = actions.includes('c');
     const startExpanded = canCreate && rows.length === 0;
 
     $('view').innerHTML = `
@@ -489,25 +438,17 @@ async function open(tab) {
           ${canCreate ? `<button type="button" id="toggle-add">${startExpanded ? 'Close form' : '+ Add new'}</button>` : ''}
         </div>
       </div>
-      ${needsTrainer ? '<div class="banner-note">Ask an administrator to assign you a trainer before booking a training session.</div>' : ''}
-      ${resource === 'progress' && me.role === 'member'
-        ? '<section id="progress-chart" class="card" style="margin-bottom:18px"><h3>Weight trend</h3><div id="chart-canvas"></div></section>'
-        : ''}
       <form class="card" id="crud-form" style="margin-bottom:18px" ${startExpanded ? '' : 'hidden'}></form>
-      ${showSearch ? '<div class="toolbar"><input type="search" id="table-filter" placeholder="Search records..." aria-label="Search records"></div>' : ''}
-      <div id="table-host">${renderTable(resource, rows, columns, actions, subscribe)}</div>
+      ${rows.length > 1 ? '<div class="toolbar"><input type="search" id="table-filter" placeholder="Search records..." aria-label="Search records"></div>' : ''}
+      <div id="table-host">${renderTable(resource, rows, columns, actions)}</div>
     `;
-
-    if (resource === 'progress' && me.role === 'member') drawProgressChart(rows);
 
     const filterInput = $('table-filter');
     if (filterInput) {
       filterInput.oninput = () => {
         const q = filterInput.value.trim().toLowerCase();
-        const filtered = !q
-          ? rows
-          : rows.filter(r => columns.some(c => String(show(c, r[c]) ?? '').toLowerCase().includes(q)));
-        $('table-host').innerHTML = renderTable(resource, filtered, columns, actions, subscribe);
+        const filtered = !q ? rows : rows.filter(r => columns.some(c => String(r[c] ?? '').toLowerCase().includes(q)));
+        $('table-host').innerHTML = renderTable(resource, filtered, columns, actions);
         $('row-count').textContent = `${filtered.length} of ${rows.length} records`;
       };
     }
@@ -517,11 +458,10 @@ async function open(tab) {
     let editing = null;
 
     const fill = (row = {}, isEditing = false) => {
-      const modeTitle = isEditing ? `Edit ${heading}` : `Add to ${heading}`;
       form.innerHTML = `
-        <h3>${safe(modeTitle)}</h3>
+        <h3>${safe(isEditing ? `Edit ${heading}` : `Add to ${heading}`)}</h3>
         <div class="form-grid">
-          ${fields.map(f => input(resource, f, f === 'starts_at' && row[f] ? row[f].replace(' ', 'T').slice(0, 16) : row[f] ?? '', isEditing)).join('')}
+          ${fields.map(f => fieldInput(resource, f, row[f] ?? '', isEditing)).join('')}
         </div>
         <div class="btn-row">
           <button type="submit">${isEditing ? 'Save changes' : 'Save'}</button>
@@ -529,14 +469,11 @@ async function open(tab) {
         </div>
       `;
       wirePasswordTools(form);
-      const cancelBtn = form.querySelector('#cancel-edit');
-      if (cancelBtn) {
-        cancelBtn.onclick = () => {
-          editing = null;
-          form.hidden = true;
-          if (toggleAddBtn) toggleAddBtn.textContent = '+ Add new';
-        };
-      }
+      form.querySelector('#cancel-edit').onclick = () => {
+        editing = null;
+        form.hidden = true;
+        if (toggleAddBtn) toggleAddBtn.textContent = '+ Add new';
+      };
     };
     fill({}, false);
 
@@ -559,10 +496,7 @@ async function open(tab) {
         await api('/' + resource + (editing ? '/' + editing : ''), editing ? 'PUT' : 'POST', payload);
         if (resource === 'users') {
           const refreshed = await api('/me').catch(() => null);
-          if (refreshed) {
-            me = refreshed;
-            syncUserHeader();
-          }
+          if (refreshed) { me = refreshed; syncUserHeader(); }
         }
         say('Saved successfully');
         await open(tab);
@@ -570,52 +504,24 @@ async function open(tab) {
     };
 
     $('view').onclick = async e => {
-      const btn = e.target.closest('button[data-edit], button[data-del], button[data-sub], button[data-decision]');
+      const btn = e.target.closest('button[data-edit], button[data-del]');
       if (!btn) return;
-      const { edit, del, sub, decision, sid } = btn.dataset;
-
-      if (decision && sid) {
-        btn.disabled = true;
-        try {
-          await api(`/training_sessions/${sid}`, 'PUT', { status: decision });
-          say(`Session ${decision.toLowerCase()}`);
-          await open(tab);
-        } catch (err) {
-          say(err.message, 'error');
-          btn.disabled = false;
-        }
-        return;
-      }
-
+      const { edit, del } = btn.dataset;
       if (edit) {
         editing = edit;
         fill(rows.find(r => r.id == edit) || {}, true);
         form.hidden = false;
         if (toggleAddBtn) toggleAddBtn.textContent = '+ Add new';
         form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        return;
       }
-
       if (del) {
-        const ok = await confirmDelete('Are you sure you want to delete this record? This action cannot be undone.');
+        const ok = await confirmDelete('Delete this record permanently?');
         if (!ok) return;
         btn.disabled = true;
         try {
           await api(`/${resource}/${del}`, 'DELETE');
           say('Record deleted');
           await open(tab);
-        } catch (err) {
-          say(err.message, 'error');
-          btn.disabled = false;
-        }
-        return;
-      }
-
-      if (sub) {
-        btn.disabled = true;
-        try {
-          const { url } = await api('/checkout', 'POST', { plan_id: Number(sub) });
-          location.href = url;
         } catch (err) {
           say(err.message, 'error');
           btn.disabled = false;
@@ -628,58 +534,19 @@ async function open(tab) {
   }
 }
 
-function drawProgressChart(rows) {
-  const host = $('chart-canvas');
-  if (!rows.length) {
-    host.innerHTML = '<p class="muted-text">Add progress entries to see your weight trend.</p>';
-    return;
-  }
-  const points = [...rows].sort((a, b) => a.recorded_on.localeCompare(b.recorded_on)).slice(-30);
-  const values = points.map(p => Number(p.weight_kg));
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const spread = max - min || 1;
-  const w = 640;
-  const h = 220;
-  const pad = 32;
-  const coords = points.map((p, i) => ({
-    x: pad + i * (w - pad * 2) / Math.max(points.length - 1, 1),
-    y: h - pad - (Number(p.weight_kg) - min) * (h - pad * 2) / spread,
-    p
-  }));
-  const delta = values.at(-1) - values[0];
-  const deltaLabel = points.length > 1 ? ` · Change: ${delta >= 0 ? '+' : ''}${delta.toFixed(1)} kg` : '';
-  host.innerHTML = `
-    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Weight trend chart" class="progress-svg">
-      <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}"/>
-      <polyline points="${coords.map(c => `${c.x},${c.y}`).join(' ')}"/>
-      ${coords.map(c => `<circle cx="${c.x}" cy="${c.y}" r="4.5"><title>${safe(c.p.recorded_on)}: ${safe(c.p.weight_kg)} kg</title></circle>`).join('')}
-      <text x="${pad}" y="18">Min: ${min.toFixed(1)} kg</text>
-      <text x="${w - pad}" y="18" text-anchor="end">Max: ${max.toFixed(1)} kg</text>
-    </svg>
-    <p class="muted-text">${safe(points[0].recorded_on)} to ${safe(points.at(-1).recorded_on)} &middot; ${points.length} entr${points.length === 1 ? 'y' : 'ies'}${safe(deltaLabel)}</p>
-  `;
-}
-
 (async () => {
   const menuBtn = $('menu-toggle');
   const backdrop = $('drawer-backdrop');
   if (menuBtn) menuBtn.onclick = () => setDrawer(!$('sidebar').classList.contains('open'));
   if (backdrop) backdrop.onclick = () => setDrawer(false);
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') setDrawer(false);
-  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
 
   me = await api('/me').catch(() => null);
-  if (!me) return (location.href = 'index.html');
+  if (!me) return (location.href = 'index.html#account');
   syncUserHeader();
 
-  const paymentStatus = new URLSearchParams(location.search).get('payment');
-  if (paymentStatus === 'success') say('Payment submitted. Your membership activates when Stripe confirms it.');
-  if (paymentStatus === 'cancelled') say('Payment was cancelled. You can try again from Membership plans.', 'error');
-
   let currentGroup = '';
-  TABS[me.role].forEach(tab => {
+  (TABS[me.role] || TABS.customer).forEach(tab => {
     const group = tab[5] || '';
     if (group && group !== currentGroup) {
       currentGroup = group;
@@ -695,7 +562,7 @@ function drawProgressChart(rows) {
     b.onclick = () => open(tab);
     $('tabs').append(b);
   });
-  open(TABS[me.role][0]);
+  open((TABS[me.role] || TABS.customer)[0]);
 })();
 
 $('logout').onclick = () => {

@@ -1,9 +1,11 @@
 require('dotenv').config();
 const app = require('./app');
 const db = require('./database');
-const { scheduleMembershipReminders } = require('./utils/reminders');
+const { ensureStoreSchema } = require('./utils/ensureSchema');
 
-scheduleMembershipReminders();
+ensureStoreSchema({ seedCatalog: true })
+  .then(() => console.log('Store schema verified'))
+  .catch(err => console.error('Schema check skipped:', err.code || err.message));
 
 const port = process.env.PORT || 5000;
 const server = app.listen(port, () => console.log(`API running on port ${port}`));
