@@ -123,7 +123,11 @@ banner.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), NAVY),
                             ("LEFTPADDING", (0, 0), (-1, -1), 12),
                             ("TOPPADDING", (0, 0), (-1, -1), 10),
                             ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))
-story += [banner, Spacer(1, 0.20 * inch), P("Project overview", "H1x"),
+story += [banner, Spacer(1, 0.14 * inch),
+          card_table([[
+              P("<b>GitHub:</b> <link href='https://github.com/NVCDD/gym-project' color='#16A89A'>github.com/NVCDD/gym-project</link><br/><b>Live Store:</b> <link href='https://nvcdd.github.io/gym-project/' color='#16A89A'>nvcdd.github.io/gym-project</link><br/><b>Live API:</b> <link href='https://gym-project-production-7d4ac9b1.up.railway.app/api' color='#16A89A'>gym-project-production-7d4ac9b1.up.railway.app/api</link>", "Smallx")
+          ]], [6.4 * inch]),
+          Spacer(1, 0.14 * inch), P("Project overview", "H1x"),
           P("IronCore Pro Gear is a full-stack e-commerce web application for gym clothes (Men’s and Women’s sections), commercial gym machines, free-weight equipment, training footwear, and lifting accessories from major fitness brands including Nike, Gymshark, Under Armour, Adidas, Rogue Fitness, Technogym, Lululemon, Alo Yoga, and Bowflex.")]
 story += [P("Project goals", "H2x"),
           bullet("Deliver a responsive branded storefront with department/brand filters, size & color selectors, and a live shopping cart."),
